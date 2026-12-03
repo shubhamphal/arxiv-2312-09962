@@ -1,0 +1,1254 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[expansion=false]{microtype}
+\usepackage{xcolor}
+\definecolor{linkblue}{rgb}{0.0,0.18,0.55}
+\usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue,hypertexnames=false]{hyperref}
+
+\emergencystretch=1.5em
+\numberwithin{equation}{section}
+\allowdisplaybreaks
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lu}{\char`\_}
+\newcommand{\leandecl}[2]{\texttt{#1}}
+
+\title[Nodal Volume Variance Lower Bounds on Spheres]{Sharp Nodal Volume Variance Lower Bounds and Exact High-Energy Sample-Trispectrum Asymptotics for Random Hyperspherical Harmonics}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 60G60; Secondary 60G15, 58J50, 33C55, 42C10}
+\keywords{Random hyperspherical harmonics, nodal volume variance, Berry cancellation, sample trispectrum, Kac--Rice formula, Gegenbauer polynomials, Bessel functions, Lean 4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+Let $d \ge 3$, and for each integer $\ell \ge 1$ let $f_\ell$ be an isotropic Gaussian Laplace--Beltrami eigenfunction (random hyperspherical harmonic) of degree $\ell$, corresponding to eigenvalue $E_{\ell;d} = \ell(\ell + d - 1)$, on the unit sphere $\mathbb{S}^d \subset \mathbb{R}^{d+1}$ endowed with its standard Riemannian Hausdorff measures $\mathcal{H}^d$ and $\mathcal{H}^{d-1}$. We prove unconditionally that the variance of the nodal volume $\mathcal{L}_{\ell;d-1} = \mathcal{H}^{d-1}(\{x \in \mathbb{S}^d : f_\ell(x) = 0\})$ satisfies the asymptotic lower bound
+
+\[
+  \liminf_{\ell \to \infty} \ell^{d-2}\,\mathrm{Var}(\mathcal{L}_{\ell;d-1}) \ge c_*(d) > 0,
+\]
+
+where the strictly positive dimensional constant $c_*(d)$ is given in closed form by
+
+\[
+  c_*(d) = \frac{2^{d-2}\,\pi^{d-1}\,(d^2 - d - 4)^2\,\Gamma(d)\,\Gamma(d-2)\,\Gamma\negthinspace \left(\frac{d}{2}-1\right)}{3\,d\,(d+2)^2\,(3d-4)^2\,\Gamma\negthinspace \left(\frac{d-1}{2}\right)^2\,\Gamma\negthinspace \left(\frac{3d-6}{2}\right)}.
+\]
+
+In particular, $c_*(3) = \frac{32}{5625}\pi^2$ and $c_*(4) = \frac{1}{9}\pi^2$. This resolves in the affirmative the conjecture of Marinucci, Rossi, and Todino (2023) that their upper bound $\mathrm{Var}(\mathcal{L}_{\ell;d-1}) = O(\ell^{-(d-2)})$ is sharp for every $d \ge 3$, establishing the exact two-sided variance order $\mathrm{Var}(\mathcal{L}_{\ell;d-1}) = \Theta(\ell^{-(d-2)})$ across all dimensions $d \ge 3$.
+
+Our argument avoids both singular two-point Kac--Rice formulas and full Wiener--It\^o chaotic expansions. Instead, we project $\mathcal{L}_{\ell;d-1}$ onto the single fourth-chaos sample trispectrum $\mathcal{S}_\ell = \int_{\mathbb{S}^d} H_4(T_\ell(x))\,d\mathcal{H}^d(x)$ via an exact kinematic Crofton--Stiefel representation of tubular nodal volumes, a uniform deterministic polynomial nodal-volume bound $\mathcal{L}_{\ell;d-1}^{(\varepsilon)} \le (\ell + 1)\,\omega_{d-1}$, and a three-variable Gaussian fourth-Hermite Kac--Rice limit. Passing to the Mehler--Heine scaling limit reduces the high-energy projection variance to a weighted fourth-moment combination $I_4(d)$ of the spherical Bessel average $g_d(t) = \Gamma(d/2)(2/t)^{(d-2)/2} J_{(d-2)/2}(t)$ and its derivative $g_d'(t)$. Using Sonin integration by parts, a Stiefel-manifold self-convolution representation for spherical measures on $\mathbb{S}^{d-1}$, Euclidean Plancherel, and Euler Beta identities, we evaluate both $I_{g^4}(d) = \int_0^\infty g_d(t)^4 t^{d-1}\,dt$ and the derivative ratio $I_{g'^4}(d)/I_{g^4}(d) = \frac{d+4}{3(3d-4)}$ in closed form, yielding $I_4(d)/I_{g^4}(d) = \frac{2(d^2 - d - 4)}{(d+2)(3d-4)} > 0$ for every $d \ge 3$ and recovering Wigman's two-dimensional logarithmic variance constant $\frac{1}{32}$ as the simple-pole residue $\lim_{d \to 2^+} (d - 2)\,c_*(d) = \frac{1}{32}$. The entire proof has been formally verified in the Lean 4 theorem prover using Mathlib.
+
+---
+\end{abstract}
+
+\maketitle
+\enlargethispage{4pt}
+
+\section{Introduction and Main Results}\label{sec:1}
+
+
+\subsection{Model and normalization}\label{subsec:1.1}
+
+
+For an integer $d \ge 2$, let $\mathbb{R}^{d+1}$ carry its standard Euclidean inner product $\langle \cdot, \cdot \rangle$ and norm $\|\cdot\|$, and let $\mathbb{S}^d = \{x \in \mathbb{R}^{d+1} : \|x\| = 1\}$ be the unit $d$-sphere. For each integer $k \ge 0$, let $\mathcal{H}^k$ denote the Riemannian-normalized $k$-dimensional Hausdorff measure on Euclidean space, scaled so that $\mathcal{H}^k$ coincides with $k$-dimensional Lebesgue measure on isometric copies of $\mathbb{R}^k$ and assigns total surface area
+\[
+  \omega_m = \mathcal{H}^m(\mathbb{S}^m) = \frac{2\,\pi^{(m+1)/2}}{\Gamma\negthinspace \left(\frac{m+1}{2}\right)} \qquad (m \ge 1)
+\]
+
+to the unit $m$-sphere $\mathbb{S}^m \subset \mathbb{R}^{m+1}$. In terms of Mathlib's unnormalized metric Hausdorff measure $\mu_H^k$ (built directly from $(\mathrm{diam}\,S)^k$ without the volume of the Euclidean unit $k$-ball), the Riemannian normalization is
+\[
+  \mathcal{H}^k = \frac{\pi^{k/2}}{2^k\,\Gamma\negthinspace \left(\frac{k}{2} + 1\right)}\,\mu_H^k.
+\]
+
+For each integer $\ell \ge 0$, let $\mathcal{E}_{\ell;d}$ be the finite-dimensional real vector space of homogeneous polynomials $p \in \mathbb{R}[x_0, \dots, x_d]$ of degree $\ell$ that are harmonic on $\mathbb{R}^{d+1}$, meaning $\Delta p = \sum_{j=0}^d \partial_j^2 p = 0$. Restricted to $\mathbb{S}^d$, the elements of $\mathcal{E}_{\ell;d}$ are the spherical harmonics of degree $\ell$, namely the eigenfunctions of the spherical Laplace--Beltrami operator $\Delta_{\mathbb{S}^d}$ satisfying $\Delta_{\mathbb{S}^d} p = -E_{\ell;d}\,p$ with eigenvalue
+\[
+  E_{\ell;d} = \ell(\ell + d - 1),
+\]
+
+and dimension
+\[
+  n_{\ell;d} = \dim_{\mathbb{R}} \mathcal{E}_{\ell;d} = \frac{2\ell + d - 1}{\ell + d - 1}\binom{\ell + d - 1}{d - 1} = \frac{2}{\Gamma(d)}\,\ell^{d-1}\bigl(1 + O_d(\ell^{-1})\bigr).
+\]
+
+Given any orthonormal basis $Y = (Y_1, \dots, Y_n)$ of $\mathcal{E}_{\ell;d}$ in $L^2(\mathbb{S}^d, \mathcal{H}^d)$ (so that $n = n_{\ell;d}$, $\int_{\mathbb{S}^d} Y_i(x) Y_j(x)\,d\mathcal{H}^d(x) = \delta_{ij}$, and $\mathrm{span}_{\mathbb{R}}\{Y_1, \dots, Y_n\} = \mathcal{E}_{\ell;d}$), let $a = (a_1, \dots, a_n) \sim \gamma_n = \mathcal{N}(0, I_n)$ be a vector of independent standard Gaussian random variables, and form the random hyperspherical harmonic
+\[
+  f_\ell(x) = \sum_{i=1}^n a_i\,Y_i(x), \qquad T_\ell(x) = \sqrt{\frac{\omega_d}{n}}\,f_\ell(x) \qquad (x \in \mathbb{S}^d).
+\]
+
+By orthogonal invariance of $\mathcal{N}(0, I_n)$ and of $\mathcal{E}_{\ell;d}$, the law of $f_\ell$ is independent of the choice of orthonormal basis $Y$ and is $O(d+1)$-invariant; the rescaled field $T_\ell$ has unit pointwise variance $\mathbb{E}[T_\ell(x)^2] = 1$ for every $x \in \mathbb{S}^d$. Because $\sqrt{\omega_d / n} > 0$, the nodal sets of $f_\ell$ and $T_\ell$ coincide identically, and we define the Riemannian nodal volume
+\[
+  \mathcal{L}_{\ell;d-1}(a) = \mathcal{H}^{d-1}\bigl(\{x \in \mathbb{S}^d : f_\ell(x) = 0\}\bigr) = \mathcal{H}^{d-1}\bigl(\{x \in \mathbb{S}^d : T_\ell(x) = 0\}\bigr).
+\]
+
+When $\ell \ge 1$, zero is almost surely a regular value of $f_\ell|_{\mathbb{S}^d}$, so the nodal set is almost surely a smooth compact hypersurface of dimension $d - 1$ in $\mathbb{S}^d$, and its expected volume is given by the classical Kac--Rice formula (B\'erard \cite{Berard85}):
+\[
+  \mathbb{E}[\mathcal{L}_{\ell;d-1}] = \frac{\omega_{d-1}}{\sqrt{\pi}}\,\frac{\Gamma\negthinspace \left(\frac{d+1}{2}\right)}{\Gamma\negthinspace \left(\frac{d}{2}\right)\sqrt{d}}\,\sqrt{E_{\ell;d}} = \omega_{d-1}\sqrt{\frac{E_{\ell;d}}{2\pi}}\cdot\frac{\sqrt{2}\,\Gamma\negthinspace \left(\frac{d+1}{2}\right)}{\sqrt{d}\,\Gamma\negthinspace \left(\frac{d}{2}\right)} = \Theta_d(\ell).
+\]
+
+Note that the factor between $\mathcal{H}^{d-1}$ and the unnormalized Hausdorff measure $\mu_H^{d-1}$ is a positive constant depending only on $d$; consequently, $\mathrm{Var}(\mu_H^{d-1}(f_\ell^{-1}(0))) = \bigl(2^{d-1}\Gamma(\frac{d+1}{2}) / \pi^{(d-1)/2}\bigr)^2\,\mathrm{Var}(\mathcal{L}_{\ell;d-1})$, and hence any asymptotic power-law lower bound holds simultaneously under both normalizations, while the Riemannian normalization matches the geometric convention throughout the random-wave literature \cite{Berard85,MRT23,MRW20,StecconiTodino26,Wigman10}.
+
+\subsection{Main results}\label{subsec:1.2}
+
+
+In \cite[Theorem 3.6]{MRT23}, Marinucci, Rossi, and Todino introduced a Laguerre-polynomial expansion for the Wiener--It\^o chaotic projections of $\mathcal{L}_{\ell;d-1}$, proved the isotropy of each chaotic integrand, and established for every $d \ge 3$ the high-energy variance upper bound
+\[
+  \mathrm{Var}(\mathcal{L}_{\ell;d-1}) = O_d\bigl(\ell^{-(d-2)}\bigr) \qquad (\ell \to \infty),
+\]
+
+improving Wigman's earlier bound $O_d(\ell^{-(d-5)/2})$ \cite{Wigman09}. In the abstract, Section 1 (following equation (1.2)), and Section 3 (following Theorem 3.6) of \cite{MRT23}, Marinucci, Rossi, and Todino conjectured that the rate $\ell^{-(d-2)}$ is sharp for every $d \ge 3$ (see also Stecconi and Todino \cite{StecconiTodino26}, where the sharpness of this upper bound is again recorded as open). Our main theorem establishes this conjecture unconditionally in every dimension $d \ge 3$, with an explicit strictly positive constant given by the exact high-energy limit of the sample-trispectrum variance contribution.
+
+\begin{theorem}[Sharp variance lower bound with explicit trispectrum constant]\label{thm:1.1}
+For every integer $d \ge 3$, define
+\begin{equation}\label{eq:cstar}
+  c_*(d) = \frac{2^{d-2}\,\pi^{d-1}\,(d^2 - d - 4)^2\,\Gamma(d)\,\Gamma(d-2)\,\Gamma\negthinspace \left(\frac{d}{2}-1\right)}{3\,d\,(d+2)^2\,(3d-4)^2\,\Gamma\negthinspace \left(\frac{d-1}{2}\right)^2\,\Gamma\negthinspace \left(\frac{3d-6}{2}\right)}.
+\end{equation}
+
+Then $c_*(d) > 0$, and for every real number $c$ with $0 < c < c_*(d)$ there exists an integer $L_0 = L_0(d, c) \ge 1$ such that for every integer $\ell \ge L_0$ and every $L^2(\mathbb{S}^d, \mathcal{H}^d)$-orthonormal basis $Y = (Y_1, \dots, Y_n)$ of $\mathcal{E}_{\ell;d}$,
+\[
+  \mathrm{Var}_{\gamma_n}(\mathcal{L}_{\ell;d-1}) \ge \frac{c}{\ell^{d-2}}.
+\]
+
+More precisely, letting $\mathcal{S}_\ell = \int_{\mathbb{S}^d} H_4(T_\ell(x))\,d\mathcal{H}^d(x)$ denote the sample trispectrum, where $H_4(z) = z^4 - 6z^2 + 3$, one has $\mathrm{Var}(\mathcal{L}_{\ell;d-1}) \ge \mathbb{E}[\mathcal{L}_{\ell;d-1}\,\mathcal{S}_\ell]^2 / \mathbb{E}[\mathcal{S}_\ell^2]$ for all $\ell \ge 1$ and
+\[
+  \lim_{\ell \to \infty} \ell^{d-2}\,\frac{\mathbb{E}[\mathcal{L}_{\ell;d-1}\,\mathcal{S}_\ell]^2}{\mathbb{E}[\mathcal{S}_\ell^2]} = c_*(d).
+\]
+\end{theorem}
+
+As immediate consequences we obtain the qualitative lower bound in both the Riemannian and unnormalized Hausdorff conventions, as well as the exact order of magnitude of $\mathrm{Var}(\mathcal{L}_{\ell;d-1})$ and of the Berry cancellation ratio when combined with \cite[Theorem 3.6 and Corollary 3.7]{MRT23}.
+
+\begin{corollary}[Resolution of the Marinucci--Rossi--Todino conjecture]\label{cor:1.2}
+For every integer $d \ge 3$, there exist $c = c(d) > 0$ and an integer $L_0 = L_0(d) \ge 1$ such that for all $\ell \ge L_0$ and every orthonormal basis $Y = (Y_1, \dots, Y_n)$ of $\mathcal{E}_{\ell;d}$,
+\[
+  \mathrm{Var}_{\gamma_n}(\mathcal{L}_{\ell;d-1}) \ge \frac{c}{\ell^{d-2}},
+\]
+
+and analogously $\mathrm{Var}_{\gamma_n}(\mu_H^{d-1}(\{x \in \mathbb{S}^d : f_\ell(x) = 0\})) \ge \widetilde{c}/\ell^{d-2}$ with $\widetilde{c} = \bigl(2^{d-1}\Gamma(\frac{d+1}{2})/\pi^{(d-1)/2}\bigr)^2 c > 0$.
+\end{corollary}
+
+\begin{corollary}[Exact nodal variance order and exact Berry cancellation rate]\label{cor:1.3}
+Combining Theorem~\ref{thm:1.1} with \cite[Theorem 3.6 and Corollary 3.7]{MRT23}, for every integer $d \ge 3$ there exist constants $0 < c_1(d) \le c_2(d) < \infty$ and $L_1(d) \ge 1$ such that for all $\ell \ge L_1(d)$,
+\[
+  \frac{c_1(d)}{\ell^{d-2}} \le \mathrm{Var}(\mathcal{L}_{\ell;d-1}) \le \frac{c_2(d)}{\ell^{d-2}}.
+\]
+
+Moreover, for every nonzero threshold $u \in \mathbb{R} \setminus \{0\}$, letting $\mathcal{L}_{\ell;d-1}(u) = \mathcal{H}^{d-1}(\{x \in \mathbb{S}^d : T_\ell(x) = u\})$, the Berry cancellation ratio satisfies $\mathrm{Var}(\mathcal{L}_{\ell;d-1}(0)) / \mathrm{Var}(\mathcal{L}_{\ell;d-1}(u)) = \Theta_{d,u}(\ell^{-1})$ as $\ell \to \infty$.
+\end{corollary}
+
+Table~\ref{tab:cstar} records the exact values of $c_*(d)$ (which simplifies to a positive rational multiple of $\pi^{2\lfloor(d-1)/2\rfloor}$ for every $d \ge 3$), together with the exact fourth-derivative Bessel ratio $I_{g'^4}(d)/I_{g^4}(d) = \frac{d+4}{3(3d-4)}$ and weighted trispectrum ratio $I_4(d)/I_{g^4}(d) = \frac{2(d^2 - d - 4)}{(d+2)(3d-4)}$ established in Theorem~\ref{thm:6.1}, for dimensions $3 \le d \le 8$. The special values $c_*(3) = \frac{32}{5625}\pi^2$ and $c_*(4) = \frac{1}{9}\pi^2$ are explicitly verified alongside Theorem~\ref{thm:1.1} in the Lean 4 formalization.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Exact values of the fourth-derivative Bessel ratio
+    $I_{g'^4}(d) / I_{g^4}(d)$, the weighted trispectrum ratio
+    $I_4(d) / I_{g^4}(d)$, and the asymptotic sample-trispectrum variance
+    constant $c_*(d)$ in~\eqref{eq:cstar} for dimensions $3 \le d \le 8$.}
+  \label{tab:cstar}
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabular}{@{}ccccc@{}}
+    \toprule
+    $d$ & $I_{g'^4}(d)/I_{g^4}(d)$ & $I_4(d)/I_{g^4}(d)$ & Exact $c_*(d)$ & Decimal value \\
+    \midrule
+    $3$ & $7/15$ & $4/25$ & $\tfrac{32}{5625}\,\pi^2$ & $0.05614708$ \\
+    $4$ & $1/3$ & $1/3$ & $\tfrac{1}{9}\,\pi^2$ & $1.09662271$ \\
+    $5$ & $3/11$ & $32/77$ & $\tfrac{262144}{3112725}\,\pi^4$ & $8.20349011$ \\
+    $6$ & $5/21$ & $13/28$ & $\tfrac{676}{1323}\,\pi^4$ & $49.77214326$ \\
+    $7$ & $11/51$ & $76/153$ & $\tfrac{47316992}{164026863}\,\pi^6$ & $277.33289505$ \\
+    $8$ & $1/5$ & $13/25$ & $\tfrac{43264}{28125}\,\pi^6$ & $1478.88149585$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+
+A striking structural consistency property emerges when the right-hand side of $c_*(d)$ is viewed as a meromorphic function of the continuous parameter $d \in (1, \infty)$ (see Remark~\ref{rem:6.5}): the quadratic factor $d^2 - d - 4$ vanishes at the critical value $d_* = \frac{1 + \sqrt{17}}{2} \approx 2.5616$, is strictly positive for all $d \ge 3$, and assumes the opposite negative value $-2$ at $d = 2$, reflecting the sign reversal of the sample-trispectrum projection between $\mathbb{S}^2$ and $\mathbb{S}^d$ ($d \ge 3$); moreover, at $d = 2$ the Gamma ratio $\Gamma(d-2)\Gamma(d/2-1)/\Gamma((3d-6)/2) \sim \frac{3}{d-2}$ produces a simple pole whose residue is
+\[
+  \lim_{d \to 2^+} (d - 2)\,c_*(d) = \frac{1}{32},
+\]
+
+matching Wigman's exact leading constant in $\mathrm{Var}(\mathcal{L}_{\ell;1}) = \frac{1}{32}\log\ell + o(\log\ell)$ on $\mathbb{S}^2$ \cite{Wigman10}.
+
+\subsection{Background and related literature}\label{subsec:1.3}
+
+
+Motivated by Berry's random-wave model for high-energy quantum eigenstates \cite{Berry77} and Yau's conjecture on the nodal volume of Laplace eigenfunctions on compact Riemannian manifolds \cite{Yau82}, the asymptotic distribution of nodal sets of Gaussian eigenfunctions has been intensively studied over the past two decades; see \cite{MP11,Rossi19,Wigman24} for surveys. On the two-dimensional unit sphere $\mathbb{S}^2$, B\'erard \cite{Berard85} computed the expected nodal length $\mathbb{E}[\mathcal{L}_{\ell;1}] = 2\pi\sqrt{\ell(\ell+1)/2}$, while Wigman \cite{Wigman09,Wigman10} proved via a delicate two-point Kac--Rice analysis that $\mathrm{Var}(\mathcal{L}_{\ell;1}) = \frac{1}{32}\log\ell + o(\log\ell)$, exhibiting Berry's cancellation phenomenon \cite{Berry02}: whereas boundary lengths of excursion sets $\{T_\ell \ge u\}$ at nonzero levels $u \neq 0$ have variance of order $\Theta(\ell)$, the leading $O(\ell)$ and subsequent $O(1)$ terms cancel identically at the nodal threshold $u = 0$.
+
+A decisive conceptual explanation of Berry's cancellation came through Wiener--It\^o chaos decompositions: for arithmetic random waves on $\mathbb{T}^2$ (Krishnapur, Kurlberg, and Wigman \cite{KKW13}; Marinucci, Peccati, Rossi, and Wigman \cite{MPRW16}), isotropic planar monochromatic random waves (Nourdin, Peccati, and Rossi \cite{NPR19}), arithmetic random waves on $\mathbb{T}^3$ (Benatar and Maffucci \cite{BenatarMaffucci19}; Cammarota \cite{Cammarota19}), and random spherical harmonics on $\mathbb{S}^2$ (Marinucci, Rossi, and Wigman \cite{MRW20}), the second Wiener chaos projection vanishes identically at $u = 0$, and the fourth Wiener chaos dominates the fluctuations. In particular, Marinucci, Rossi, and Wigman \cite{MRW20} showed that on $\mathbb{S}^2$ the centered nodal length is asymptotically $L^2$-equivalent to $-\frac{1}{4}\sqrt{\ell(\ell+1)/2}\cdot\frac{1}{24}\,\mathcal{S}_\ell$, yielding both Wigman's variance law and a quantitative central limit theorem via the Malliavin--Stein method. In dimension $d = 2$ (and similarly for $\mathbb{R}^2$), this dominance reflects the logarithmic divergence of $\int_0^R t\,J_0(t)^4\,dt \asymp \log R$, which suppresses all higher even chaoses $2q \ge 6$ since $\int_0^\infty t\,J_0(t)^{2q}\,dt < \infty$.
+
+In higher dimensions $d \ge 3$, the analytic picture changes fundamentally because the fourth-moment Bessel integral $\int_0^\infty t^{d-1} g_d(t)^4\,dt$ converges. Indeed, for $t \to \infty$ one has $|g_d(t)| = O_d(t^{-(d-1)/2})$ and therefore $t^{d-1} g_d(t)^{2q} = O_d(t^{-(q-1)(d-1)})$, which is integrable on $[1, \infty)$ for every $q \ge 2$ and every $d \ge 3$ (since $(q-1)(d-1) \ge 2$). Thus every even chaotic component $\mathcal{L}_{\ell;d-1}[2q]$ ($q \ge 2$) contributes at the same scale $\ell^{-(d-2)}$, with bulk coming from pairs of points at geodesic separation $\theta \asymp \ell^{-1}$ (together with the antipodal regime $\pi - \theta \asymp \ell^{-1}$), where oscillations of $g_d$ and $g_d'$ do not reduce to elementary trigonometric averages $\overline{\cos^4} = \frac{3}{8}$ and $\overline{\cos^2\sin^2} = \frac{1}{8}$. Moreover, proving strict positivity of the variance coefficient at scale $\ell^{-(d-2)}$ requires ruling out exact destructive cancellation between the positive field-correlation term and the negative gradient-correlation terms in the fourth chaos.
+
+For random hyperspherical harmonics on $\mathbb{S}^d$ ($d \ge 3$), Wigman \cite{Wigman09} first obtained $\mathrm{Var}(\mathcal{L}_{\ell;d-1}) = O_d(\ell^{-(d-5)/2})$, and Marinucci, Rossi, and Todino \cite{MRT23} derived the Laguerre expansion of $\mathcal{L}_{\ell;d-1}[2q]$ (see also Notarnicola \cite{Notarnicola21} and Stecconi and Todino \cite{StecconiTodino25} for related chaotic expansions of higher-dimensional nodal volumes), proved the optimal upper bound $\mathrm{Var}(\mathcal{L}_{\ell;d-1}) = O_d(\ell^{-(d-2)})$, and conjectured its sharpness. In the companion setting of stationary isotropic monochromatic Gaussian random waves on Euclidean space $\mathbb{R}^d$, Gass \cite{Gass25} developed spectral self-convolution criteria for local functionals and proved nondegeneracy of the full fourth-chaos limiting variance of smooth-windowed nodal volumes on $\mathbb{R}^d$; see also Gass, Marinucci, Peccati, Pistolato, and Stecconi \cite{GMPPS25} for universal cancellations of nonzero level sets in uniform random waves, and Stecconi and Todino \cite{StecconiTodino26} for variance asymptotics related to Yau's conjecture across compact manifolds (explicitly noting that sharpness of the $O(\ell^{-(d-2)})$ bound on $\mathbb{S}^d$ for $d \ge 3$ remained open). Prior to the present work, neither the unconditional $\Omega_d(\ell^{-(d-2)})$ nodal variance lower bound on $\mathbb{S}^d$ ($d \ge 3$) nor the closed-form evaluation of the fourth-derivative Bessel ratio $I_{g'^4}(d)/I_{g^4}(d)$ and sample-trispectrum variance constant $c_*(d)$ had been established.
+
+\subsection{Architecture of the proof}\label{subsec:1.4}
+
+
+Because different Wiener chaoses are orthogonal in $L^2(\gamma_n)$ --- and, even more simply, because $\mathrm{Var}(X) \ge \mathbb{E}[X S]^2 / \mathbb{E}[S^2]$ for \emph{any} centered square-integrable test variable $S$ with $\mathbb{E}[S^2] > 0$, by the Cauchy--Schwarz inequality --- we do not need the full Wiener--It\^o expansion of $\mathcal{L}_{\ell;d-1}$, nor even the full fourth Wiener chaos $\mathcal{L}_{\ell;d-1}[4]$ (which mixes $f_\ell$ and $\|\nabla_{\mathbb{S}^d} f_\ell\|$), nor a singular two-point Kac--Rice formula for $\mathbb{E}[\mathcal{L}_{\ell;d-1}^2]$. Choosing the pure-field sample trispectrum
+\[
+  \mathcal{S}_\ell(a) = \int_{\mathbb{S}^d} H_4\bigl(T_\ell(x)\bigr)\,d\mathcal{H}^d(x), \qquad H_4(z) = z^4 - 6z^2 + 3,
+\]
+
+has three decisive advantages that make the entire proof elementary, self-contained, and completely amenable to formal verification:
+\begin{enumerate}
+\item \textbf{Kinematic Crofton--Stiefel smoothing and uniform polynomial domination (Section 2).} For $\varepsilon > 0$, let
+\[
+  \mathcal{L}^{(\varepsilon)}(f) = \frac{1}{2\varepsilon}\int_{\mathbb{S}^d} \mathbf{1}_{\{|f(x)| < \varepsilon\}}\,\|\nabla_{\mathbb{S}^d} f(x)\|\,d\mathcal{H}^d(x).
+\]
+  Whenever $0$ is a regular value of $f|_{\mathbb{S}^d}$, a local $C^1$ tubular chart and the Riemannian area formula show that $\mathcal{L}^{(\varepsilon)}(f) \to \mathcal{H}^{d-1}(\{x \in \mathbb{S}^d : f(x) = 0\})$ as $\varepsilon \downarrow 0$. Simultaneously, integrating over the Stiefel manifold $V_2(\mathbb{R}^{d+1}) = \{(u, v) \in \mathbb{S}^d \times \mathbb{S}^d : \langle u, v \rangle = 0\}$ equipped with its unique $O(d+1)$-invariant probability measure $\sigma_d$ expresses $\mathcal{L}^{(\varepsilon)}(f)$ as a great-circle average of one-dimensional directional derivatives $|Df(u)(v)|$. For every homogeneous polynomial $p$ of degree $\ell \ge 1$ --- \emph{including} singular realizations, with no nondegeneracy assumption --- restricting $p$ to a great circle and applying the rational half-angle parametrization $t = \tan(\psi/2)$ bounds the number of critical points by $2\ell + 1$, giving the deterministic uniform bound
+\[
+  0 \le \mathcal{L}^{(\varepsilon)}(p) \le (\ell + 1)\,\omega_{d-1} \qquad (\forall\,\varepsilon > 0).
+\]
+  This allows immediate passage $\varepsilon \downarrow 0$ inside both $\mathrm{Var}(\mathcal{L}_{\ell;d-1})$ and $\mathbb{E}[\mathcal{L}_{\ell;d-1}\,\mathcal{S}_\ell]$ by dominated convergence, with zero singular Kac--Rice analysis.
+\item \textbf{Three-variable fourth-Hermite Kac--Rice projection (Sections 3 and 4).} Almost-sure regularity of $f_\ell|_{\mathbb{S}^d}$ follows from nondegeneracy of the $(d+1)$-point jet $(f_\ell(x), \nabla_{\mathbb{S}^d} f_\ell(x))$ and the $O(d+1)$ addition theorem, which shows that the normalized correlation kernel $K_\ell(x, y) = \mathbb{E}[T_\ell(x) T_\ell(y)] = g_\ell(\arccos\langle x, y \rangle)$ obeys the Gegenbauer differential equation
+\[
+  g_\ell''(\theta) + (d - 1)\cot\theta\,g_\ell'(\theta) + E_{\ell;d}\,g_\ell(\theta) = 0 \qquad (\theta \in (0, \pi))
+\]
+  with $g_\ell(0) = 1$, $g_\ell'(0) = 0$, and $g_\ell''(0) = -E_{\ell;d}/d$. Substituting the Crofton--Stiefel identity into $\mathbb{E}[\mathcal{L}^{(\varepsilon)}(T_\ell)\,\mathcal{S}_\ell]$ reduces the inner expectation to a \emph{three-variable} standard Gaussian limit for unit vectors $q_1, q_2, q_3$ with $q_1 \perp q_2$, $\alpha = \langle q_1, q_3 \rangle$, $\beta = \langle q_2, q_3 \rangle$:
+\[
+  \lim_{\varepsilon \downarrow 0} \frac{1}{2\varepsilon}\,\mathbb{E}\negthinspace \left[\mathbf{1}_{\{|Z_1| < \varepsilon\}}\,|Z_2|\,H_4(Z_3)\right] = \frac{1}{\pi}\bigl(3\alpha^4 - 6\alpha^2\beta^2 - \beta^4\bigr).
+\]
+  Averaging $v \in \mathbb{S}^{d-1} \subset u^\perp$ converts $\beta^2$ and $\beta^4$ to $(g_\ell'(\theta)/\kappa_{d,\ell})^2$ and $\frac{3d}{d+2}(g_\ell'(\theta)/\kappa_{d,\ell})^4$, where $\kappa_{d,\ell} = \sqrt{E_{\ell;d}}$, yielding the exact finite-$\ell$ lower bound of Theorem~\ref{thm:4.3}.
+\item \textbf{Mehler--Heine scaling limit with uniform Sonin domination (Section 5).} Rescaling $\theta = t / \kappa_{d,\ell}$ on $[0, \pi/2]$ and reflecting the symmetric half $[\pi/2, \pi]$ via $g_\ell(\pi - \theta) = (-1)^\ell g_\ell(\theta)$, a Gr\"onwall comparison between the Gegenbauer equation and the Bessel equation $g_d''(t) + \frac{d-1}{t} g_d'(t) + g_d(t) = 0$ yields uniform convergence of $g_\ell(t/\kappa_{d,\ell})$ and $g_\ell'(t/\kappa_{d,\ell})/\kappa_{d,\ell}$ to $g_d(t)$ and $g_d'(t)$ on compact intervals $[0, R]$, while a quantitative Sonin--P\'olya Lyapunov functional gives uniform $O_d(t^{-(d-1)/2})$ decay across the entire tail $t \in [R, \kappa_{d,\ell}\pi/2]$, where $t^{d-1} \cdot t^{-2(d-1)} = t^{-(d-1)}$ is integrable since $d \ge 3$.
+\item \textbf{Exact closed-form evaluation of $I_{g^4}(d)$, $I_{g'^4}(d)$, and $I_4(d)$ (Section 6).} While no simple closed form exists for $\int_0^\infty t^\alpha J_\nu(t)^4\,dt$ at general $(\alpha, \nu)$, at the exact geometric index $(\alpha, \nu) = (d-1, \frac{d-2}{2})$ the function $g_d(\|x\|)$ is the normalized Fourier transform of the spherical surface measure on $\mathbb{S}^{d-1} \subset \mathbb{R}^d$, and $-\frac{x_1}{\|x\|} g_d'(\|x\|)$ is the normalized sine transform of $u_1\,d\mathcal{H}^{d-1}(u)$. First, Sonin integration by parts yields the elementary universal identity $I_{g^2 g'^2}(d) = \frac{1}{3} I_{g^4}(d)$. Next, a Stiefel-manifold disintegration of pairs $(u, v) \in \mathbb{S}^{d-1} \times \mathbb{S}^{d-1}$ by their chord length $r = \|u - v\| \in (0, 2)$ identifies the exact $L^2(\mathbb{R}^d)$ Fourier self-convolution densities $\nu_0(\xi)$ for $g_d(\|x\|)^2$ and $\nu_1(\xi) = \nu_0(\xi) M(\xi)$ for $(x_1/\|x\|)^2 g_d'(\|x\|)^2$. Applying Euclidean Plancherel and evaluating the resulting radial integrals via the substitution $s = r^2/4$ and Euler Beta recurrences produces the closed form of $I_{g^4}(d)$ and miraculous polynomial cancellation in $I_{g'^4}(d)/I_{g^4}(d) = \frac{d+4}{3(3d-4)}$, hence
+\[
+  \frac{I_4(d)}{I_{g^4}(d)} = 3 - 6 \cdot \frac{1}{3} - \frac{3d}{d+2}\cdot\frac{d+4}{3(3d-4)} = \frac{2(d^2 - d - 4)}{(d+2)(3d-4)} > 0 \qquad (\forall\,d \ge 3).
+\]
+  In particular, $I_{g'^4}(d)/I_{g^4}(d) = \frac{d+4}{3(3d-4)} < \frac{d+2}{d}$ holds for every integer $d \ge 3$ (whereas at $d = 2$ the ratio equals $1 > \frac{2}{3}$, reversing the sign of $I_4$), which rules out destructive cancellation in the fourth chaos across all dimensions $d \ge 3$ and determines the exact closed-form constant $c_*(d)$.
+\end{enumerate}
+
+---
+
+\section{\texorpdfstring{Riemannian Area Formula, Crofton--Stiefel Identity, and Deterministic Nodal-Volume Bound}{Riemannian Area Formula, Crofton-Stiefel Identity, and Deterministic Nodal-Volume Bound}}\label{sec:2}
+
+
+Throughout this section we fix notation $E_k = \mathbb{R}^k$ with Euclidean norm and let $\mathcal{H}^k$ denote the Riemannian-normalized $k$-dimensional Hausdorff measure from Section 1.1. Given a linear map $L : E_k \to E_m$, we define its Gram Jacobian by
+\[
+  J_k(L) = \sqrt{\det\bigl(\langle L e_i, L e_j \rangle\bigr)_{1 \le i, j \le k}},
+\]
+
+where $(e_1, \dots, e_k)$ is the standard orthonormal basis of $E_k$. If $L$ is injective, polar decomposition writes $L = \iota \circ A$ for a linear isometry $\iota : E_k \to E_m$ and a linear automorphism $A : E_k \to E_k$ (namely $A = (L^* L)^{1/2}$, or equivalently $A = \iota^{-1} \circ L$ after mapping $\mathrm{im}(L)$ isometrically onto $E_k$), with $J_k(L) = |\det A| > 0$ and $\mathcal{H}^k(L(S)) = J_k(L)\,\mathrm{vol}_k(S)$ for every Borel set $S \subset E_k$.
+
+\subsection{Area formula, polar coordinates, and spherical slice integration}\label{subsec:2.1}
+
+
+\begin{proposition}[Riemannian area formula for $C^1$ embeddings; cf. Federer {\cite[Section 3.2]{Federer69}}]\label{prop:2.1}
+Let $U \subset E_k$ be open and let $\Psi : E_k \to E_m$ be $C^1$ on $U$, injective on $U$, with injective differential $D\Psi(s) : E_k \to E_m$ for every $s \in U$. Then for every Borel set $S \subset U$,
+\[
+  \mathcal{H}^k(\Psi(S)) = \int_S J_k(D\Psi(s))\,ds,
+\]
+
+and consequently, for every Borel function $g : E_m \to [0, \infty]$,
+\[
+  \int_{\Psi(S)} g\,d\mathcal{H}^k = \int_S g(\Psi(s))\,J_k(D\Psi(s))\,ds.
+\]
+\end{proposition}
+
+\begin{proof}
+Fix $\eta \in (0, 1)$ and $s_0 \in U$, and write $D\Psi(s_0) = \iota \circ A$ with $\iota : E_k \to E_m$ a linear isometry and $A \in \mathrm{GL}(E_k)$. Setting $\widetilde{\Psi} = \Psi \circ A^{-1}$ near $u_0 = A s_0$, we have $D\widetilde{\Psi}(u_0) = \iota$. By continuity of $D\widetilde{\Psi}$ and the mean value inequality, on a sufficiently small ball $B(u_0, r')$ the map $\widetilde{\Psi}$ is $(1 + \eta)$-Lipschitz, while the orthogonal projection $\pi = \iota^* : E_m \to E_k$ makes $\pi \circ \widetilde{\Psi}$ satisfy $\|D(\pi \circ \widetilde{\Psi})(u) - I\| \le \eta$, whence $\widetilde{\Psi}$ has $(1 - \eta)^{-1}$-Lipschitz inverse on $\widetilde{\Psi}(B(u_0, r'))$. Shrinking $r > 0$ further so that $J_k(D\Psi(s))$ stays within a factor $(1 \pm \eta)$ of $J_k(D\Psi(s_0)) = |\det A|$ on $B(s_0, r) \subset U$, Lipschitz scaling of $\mathcal{H}^k$ and the linear change-of-variables formula on $E_k$ give, for every Borel $T \subset B(s_0, r)$,
+\[
+  \frac{(1 - \eta)^k}{1 + \eta}\int_T J_k(D\Psi(s))\,ds \le \mathcal{H}^k(\Psi(T)) \le \frac{(1 + \eta)^k}{1 - \eta}\int_T J_k(D\Psi(s))\,ds.
+\]
+
+By second-countability of $E_k$, $U$ is a countable union of such balls; disjointifying this cover, applying the two-sided estimate on each piece of $S$ (using injectivity of $\Psi$ on $U$ so the images remain disjoint), summing, and letting $\eta = \frac{1}{n+2} \to 0$ yields the measure identity. Standard monotone-class approximation extends it from indicators to all nonnegative Borel functions.
+\end{proof}
+
+Applying Proposition~\ref{prop:2.1} to the stereographic projection $\sigma : E_m \to \mathbb{S}^m \setminus \{-e_0\}$,
+\[
+  \sigma(u) = \left(\frac{1 - \|u\|^2}{1 + \|u\|^2},\,\frac{2u}{1 + \|u\|^2}\right), \qquad J_m(D\sigma(u)) = \left(\frac{2}{1 + \|u\|^2}\right)^{\negthinspace m},
+\]
+
+which is conformal and omits only the single $\mathcal{H}^m$-null point $\{-e_0\}$, together with the product diffeomorphism $(0, \infty) \times E_m \ni (r, u) \mapsto r\,\sigma(u) \in E_{m+1} \setminus \{(t, 0) : t \le 0\}$ of Jacobian $r^m (2/(1 + \|u\|^2))^m$, immediately yields Euclidean polar integration, the surface area $\mathcal{H}^m(\mathbb{S}^m) = \omega_m$, and spherical slice integration.
+
+\begin{lemma}[Polar coordinates and spherical slices]\label{lem:2.2}
+\begin{enumerate}
+\item For every $m \ge 1$ and every Borel $g : E_{m+1} \to [0, \infty]$,
+\[
+  \int_{E_{m+1}} g(x)\,dx = \int_0^\infty r^m \left(\int_{\mathbb{S}^m} g(r\theta)\,d\mathcal{H}^m(\theta)\right) dr,
+\]
+  and the same identity holds for every $f \in L^1(E_{m+1})$ by decomposing $f = f^+ - f^-$. Integrating $g(x) = e^{-\|x\|^2}$ gives $\pi^{(m+1)/2} = \frac{1}{2}\Gamma(\frac{m+1}{2})\,\mathcal{H}^m(\mathbb{S}^m)$, so $\mathcal{H}^m(\mathbb{S}^m) = \omega_m = 2\pi^{(m+1)/2}/\Gamma(\frac{m+1}{2})$.
+\item For every $m \ge 2$ and every Borel $g : E_{m+1} \to [0, \infty]$ (and hence every continuous $g : E_{m+1} \to \mathbb{R}$),
+\[
+  \int_{\mathbb{S}^m} g(z)\,d\mathcal{H}^m(z) = \int_0^\pi \sin^{m-1}\varphi \left(\int_{\mathbb{S}^{m-1}} g(\cos\varphi\,e_0 + \sin\varphi\,(0, w))\,d\mathcal{H}^{m-1}(w)\right) d\varphi.
+\]
+  In particular, if $g(z) = h(z_0)$ is zonal, then
+  \[
+    \int_{\mathbb{S}^m} h(z_0)\,d\mathcal{H}^m(z) = \omega_{m-1} \int_0^\pi h(\cos\varphi)\sin^{m-1}\varphi\,d\varphi,
+  \]
+  and $\mathcal{H}^m(\mathbb{S}^m)$ is $O(m+1)$-invariant.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part (1) follows directly from Proposition~\ref{prop:2.1} for $\sigma$, the Jacobian formula on $(0, \infty) \times E_m$, and the fact that the closed half-line $\{(t, 0) : t \le 0\}$ has $(m+1)$-dimensional Lebesgue measure zero when $m \ge 1$. For part (2), multiply the desired identity by $\int_0^\infty r^m e^{-r^2}\,dr = \frac{1}{2}\Gamma(\frac{m+1}{2}) \in (0, \infty)$, extend $g$ homogeneously of degree $0$ to $E_{m+1} \setminus \{0\}$, rewrite the left-hand side as $\int_{E_{m+1}} e^{-\|x\|^2} g(x/\|x\|)\,dx$ using part (1), split $x = (x_0, y) \in \mathbb{R} \times E_m$, apply part (1) in $y = \rho w$ ($\rho > 0$, $w \in \mathbb{S}^{m-1}$), and pass to planar polar coordinates $(x_0, \rho) = (r\cos\varphi, r\sin\varphi)$ on $\mathbb{R} \times (0, \infty)$ with Jacobian $r$ and $\rho^{m-1} = r^{m-1}\sin^{m-1}\varphi$. Canceling $\frac{1}{2}\Gamma(\frac{m+1}{2})$ yields the claim.
+\end{proof}
+
+\subsection{Tubular approximation of regular nodal volumes}\label{subsec:2.2}
+
+
+For a $C^1$ function $f : E_{d+1} \to \mathbb{R}$ and $x \in \mathbb{S}^d$, its spherical (tangential) gradient is the orthogonal projection of the ambient Euclidean gradient $\nabla f(x)$ onto $T_x \mathbb{S}^d = x^\perp$:
+\[
+  \nabla_{\mathbb{S}^d} f(x) = \nabla f(x) - \langle \nabla f(x), x \rangle\,x.
+\]
+
+We say that $f$ is \emph{nodally regular} on $\mathbb{S}^d$ if $\nabla_{\mathbb{S}^d} f(x) \neq 0$ for every $x \in \mathbb{S}^d$ with $f(x) = 0$. Define the $\varepsilon$-smoothed nodal volume
+\[
+  \mathcal{L}^{(\varepsilon)}(f) = \frac{1}{2\varepsilon} \int_{\mathbb{S}^d} \mathbf{1}_{\{|f(x)| < \varepsilon\}}\,\|\nabla_{\mathbb{S}^d} f(x)\|\,d\mathcal{H}^d(x) \qquad (\varepsilon > 0).
+\]
+
+\begin{proposition}[Tubular limit for regular nodal volumes]\label{prop:2.3}
+Let $d \ge 2$ and let $f : E_{d+1} \to \mathbb{R}$ be $C^1$ and nodally regular on $\mathbb{S}^d$. Then $\mathcal{H}^{d-1}(\{x \in \mathbb{S}^d : f(x) = 0\}) < \infty$ and
+\[
+  \lim_{\varepsilon \downarrow 0} \mathcal{L}^{(\varepsilon)}(f) = \mathcal{H}^{d-1}\bigl(\{x \in \mathbb{S}^d : f(x) = 0\}\bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+Set $Z = \{x \in \mathbb{S}^d : f(x) = 0\}$. First, let $z_0 \in Z$, so $g_0 = \nabla_{\mathbb{S}^d} f(z_0) \neq 0$. Choose an ambient rotation mapping $z_0$ to $e_0$, providing a graph chart $\gamma : B_{E_d}(0, 1) \to \mathbb{S}^d$, $\gamma(u) = (\sqrt{1 - \|u\|^2}, u)$, with $\gamma(0) = z_0$ and $D\gamma(0)$ the isometric inclusion $\{0\} \times E_d \hookrightarrow E_{d+1}$. Then $\widetilde{f} = f \circ \gamma$ satisfies $\widetilde{f}(0) = 0$ and $\nabla\widetilde{f}(0) \neq 0$. Rotating $E_d$ so that $\partial_0 \widetilde{f}(0) = \|\nabla\widetilde{f}(0)\| > 0$, the map $F(u_0, s) = (\widetilde{f}(u_0, s), s)$ on $B_{E_d}(0, 1)$ is $C^1$ with invertible derivative at $0$. By the inverse function theorem, there exist $\rho > 0$, an open neighborhood $U$ of $z_0$ in $E_{d+1}$, and a $C^1$ embedding $\Phi = \gamma \circ F^{-1} : B_{E_d}(0, \rho) \to \mathbb{S}^d$ such that for $\eta = \rho/2$ and $R_\eta = \{w = (y, s) \in \mathbb{R} \times E_{d-1} : |y| < \eta,\ \|s\| < \eta\}$:
+\begin{itemize}
+\item $\mathbb{S}^d \cap U = \Phi(R_\eta)$ and $f(\Phi(y, s)) = y$ for all $(y, s) \in R_\eta$;
+\item $Z \cap U = \Psi(B_{E_{d-1}}(0, \eta))$, where $\Psi(s) = \Phi(0, s)$ is a $C^1$ embedding;
+\item along $y = 0$, differentiating $f(\Phi(y, s)) = y$ gives $\langle \nabla_{\mathbb{S}^d} f(\Phi(0, s)), \partial_y \Phi(0, s) \rangle = 1$ while $\nabla_{\mathbb{S}^d} f(\Phi(0, s))$ is orthogonal to the $(d-1)$-dimensional subspace $D\Psi(s)(E_{d-1}) \subset T_{\Psi(s)}\mathbb{S}^d$. Consequently the component of $\partial_y \Phi(0, s)$ orthogonal to $D\Psi(s)(E_{d-1})$ in $T_{\Psi(s)}\mathbb{S}^d$ has length $\|\nabla_{\mathbb{S}^d} f(\Phi(0, s))\|^{-1}$, giving the exact Gram-Jacobian factorization
+\[
+  J_d(D\Phi(0, s))\,\|\nabla_{\mathbb{S}^d} f(\Phi(0, s))\| = J_{d-1}(D\Psi(s)) \qquad (\|s\| < \eta).
+\]
+\end{itemize}
+
+For any continuous cutoff $\chi : E_{d+1} \to [0, \infty)$ with compact support contained in $U$ and any $0 < \varepsilon < \eta$, Proposition~\ref{prop:2.1} and Tonelli's theorem give
+\[
+  \frac{1}{2\varepsilon}\int_{\mathbb{S}^d} \mathbf{1}_{\{|f(x)| < \varepsilon\}}\,\chi(x)\,\|\nabla_{\mathbb{S}^d} f(x)\|\,d\mathcal{H}^d(x) = \frac{1}{2\varepsilon}\int_{-\varepsilon}^\varepsilon G(y)\,dy,
+\]
+
+where $G(y) = \int_{B_{E_{d-1}}(0, \eta)} \chi(\Phi(y, s))\,J_d(D\Phi(y, s))\,\|\nabla_{\mathbb{S}^d} f(\Phi(y, s))\|\,ds$. By dominated convergence on the relatively compact box $R_\eta$, $G$ is continuous on $(-\eta, \eta)$, so $\frac{1}{2\varepsilon}\int_{-\varepsilon}^\varepsilon G(y)\,dy \to G(0)$ as $\varepsilon \downarrow 0$. Using the Gram-Jacobian factorization and Proposition~\ref{prop:2.1} for $\Psi$, we recognize $G(0) = \int_{Z \cap U} \chi\,d\mathcal{H}^{d-1}$.
+
+To globalize, cover the compact set $Z$ by finitely many such open sets $U_1, \dots, U_M$, set $U_0 = \{x \in E_{d+1} : f(x) \neq 0\}$, and take a continuous partition of unity $\chi_0, \chi_1, \dots, \chi_M$ subordinate to $\{U_0, U_1, \dots, U_M\}$ on the compact set $\mathbb{S}^d$. Since $\mathrm{supp}(\chi_0) \cap \mathbb{S}^d$ is compact and disjoint from $Z$, $|f|$ admits a strictly positive minimum $\varepsilon_0 > 0$ thereon, so the $\chi_0$-term vanishes identically for all $0 < \varepsilon < \varepsilon_0$, while the sum of the $\chi_j$-terms ($1 \le j \le M$) converges to $\sum_{j=1}^M \int_{Z \cap U_j} \chi_j\,d\mathcal{H}^{d-1} = \mathcal{H}^{d-1}(Z) < \infty$.
+\end{proof}
+
+\subsection{The Stiefel measure and the kinematic Crofton identity}\label{subsec:2.3}
+
+
+Let $V_2(E_{d+1}) = \{(u, v) \in \mathbb{S}^d \times \mathbb{S}^d : \langle u, v \rangle = 0\}$ denote the Stiefel manifold of orthonormal $2$-frames in $E_{d+1}$. Let $\Gamma_{d+1} = \mathcal{N}(0, I_{d+1})$ be the standard Gaussian measure on $E_{d+1}$, and define the Gram--Schmidt normalization map $\Pi : E_{d+1} \times E_{d+1} \to E_{d+1} \times E_{d+1}$ by
+\[
+  \Pi(x, y) = \left(\frac{x}{\|x\|},\,\frac{y - \langle x/\|x\|, y \rangle\,(x/\|x\|)}{\bigl\|y - \langle x/\|x\|, y \rangle\,(x/\|x\|)\bigr\|}\right)
+\]
+
+(setting the output trivially on the $\Gamma_{d+1} \otimes \Gamma_{d+1}$-null set where $x$ and $y$ are linearly dependent). The \emph{Stiefel probability measure} is the pushforward $\sigma_d = \Pi_*(\Gamma_{d+1} \otimes \Gamma_{d+1})$.
+
+\begin{lemma}[Disintegration and invariance of $\sigma_d$]\label{lem:2.4}
+Let $d \ge 2$.
+\begin{enumerate}
+\item The probability measure $\sigma_d$ is concentrated on $V_2(E_{d+1})$. For every measurable selection $u \mapsto Q_u \in O(d+1)$ satisfying $Q_u e_0 = u$ for all $u \in \mathbb{S}^d$, and for every Borel $H : E_{d+1} \times E_{d+1} \to [0, \infty]$ (as well as every Borel $H : E_{d+1} \times E_{d+1} \to \mathbb{R}$ that is bounded on $V_2(E_{d+1})$),
+\[
+  \int H(u, v)\,d\sigma_d(u, v) = \frac{1}{\omega_d\,\omega_{d-1}} \int_{\mathbb{S}^d} \left(\int_{\mathbb{S}^{d-1}} H\bigl(u, Q_u(0, w)\bigr)\,d\mathcal{H}^{d-1}(w)\right) d\mathcal{H}^d(u).
+\]
+\item For every $R \in O(d+1)$ and every $\varphi \in \mathbb{R}$, $\sigma_d$ is invariant under the diagonal action $(u, v) \mapsto (Ru, Rv)$ and under the in-plane frame rotation
+\[
+  \mathcal{R}_\varphi(u, v) = (\cos\varphi\,u + \sin\varphi\,v,\ -\sin\varphi\,u + \cos\varphi\,v).
+\]
+  More generally, $\sigma_d$ is the pushforward of $\mathcal{N}(0, I_{d+1})^{\otimes 2}$ under any map matching the first two vectors of the orthonormalized Gram--Schmidt process on linearly independent tuples, and is invariant under all $O(2)$ right actions on the $2$-frame $(u, v)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:2.2}(1), pushing $\Gamma_m$ forward under $z \mapsto z/\|z\|$ gives $\omega_{m-1}^{-1}\mathcal{H}^{m-1}|_{\mathbb{S}^{m-1}}$. For fixed $x \neq 0$ and $u = x/\|x\|$, rotational invariance of $\Gamma_{d+1}$ lets us replace $y$ by $Q_u(t, z)$ with $(t, z) \sim \Gamma_1 \otimes \Gamma_d$; then $y - \langle u, y \rangle u = Q_u(0, z)$, so its normalization has law $(Q_u(0, \cdot))_*(\omega_{d-1}^{-1}\mathcal{H}^{d-1}|_{\mathbb{S}^{d-1}})$ independently of $t$ and $\|x\|$. Integrating over $x \sim \Gamma_{d+1}$ gives (1), and extending to bounded signed Borel functions follows by splitting $H = H^+ - H^-$. Diagonal $O(d+1)$-invariance in (2) is immediate from $R_*\Gamma_{d+1} = \Gamma_{d+1}$ and $\Pi(Rx, Ry) = (R \times R)\Pi(x, y)$. For in-plane rotation invariance, let $g = (g_1, \dots, g_{d+1}) \sim \Gamma_{d+1}^{\otimes(d+1)}$ be an independent Gaussian matrix and let $(e_1(g), \dots, e_{d+1}(g))$ be its Gram--Schmidt orthonormalization (almost surely well defined since linearly dependent tuples have measure zero). Given $(u, v) = (e_1(g), e_2(g))$, the pushforward of $\Gamma_{d+1}^{\otimes(d+1)}$ under $g \mapsto \mathcal{R}_\varphi(e_1(g), e_2(g))$ shares the same diagonal $O(d+1)$-invariance; since $O(d+1)$ acts transitively on $V_2(E_{d+1})$ and any $O(d+1)$-invariant probability measure $\mu$ on $V_2(E_{d+1})$ equals the law of $(Q e_0, Q e_1)$ for a Haar-distributed $Q \in O(d+1)$ (constructed as the orthogonal matrix with columns $(e_1(g), \dots, e_{d+1}(g))$), uniqueness gives $(\mathcal{R}_\varphi)_*\sigma_d = \sigma_d$.
+\end{proof}
+
+We also record the elementary spherical moment identities used repeatedly below: for any $m \ge 1$ and any unit vector $e \in \mathbb{S}^{m-1}$,
+\[
+  \frac{1}{\omega_{m-1}}\int_{\mathbb{S}^{m-1}} |\langle w, e \rangle|\,d\mathcal{H}^{m-1}(w) = \frac{2\,\omega_{m-2}}{m - 1}\,\frac{1}{\omega_{m-1}} = \frac{2}{\omega_{m-1}}\cdot\frac{\pi^{(m-1)/2}}{\Gamma\negthinspace \left(\frac{m+1}{2}\right)} = \frac{\Gamma\negthinspace \left(\frac{m}{2}\right)}{\sqrt{\pi}\,\Gamma\negthinspace \left(\frac{m+1}{2}\right)}
+\]
+
+(for $m \ge 2$, using $\int_0^\pi |\cos\varphi|\sin^{m-2}\varphi\,d\varphi = \frac{2}{m-1}$), specifically for $m = d \ge 3$:
+\[
+  \int_{\mathbb{S}^{d-1}} |\langle w, e \rangle|\,d\mathcal{H}^{d-1}(w) = \frac{2\,\omega_{d-2}}{d - 1} = \frac{\omega_d}{\pi},
+\]
+
+since $\frac{2}{d-1}\cdot\frac{2\pi^{(d-1)/2}}{\Gamma((d-1)/2)} = \frac{2\pi^{(d-1)/2}}{\Gamma((d+1)/2)} = \frac{1}{\pi}\cdot\frac{2\pi^{(d+1)/2}}{\Gamma((d+1)/2)} = \frac{\omega_d}{\pi}$. Likewise, for $m \ge 2$ and any unit $e \in \mathbb{S}^{m-1}$,
+\[
+  \frac{1}{\omega_{m-1}}\int_{\mathbb{S}^{m-1}} \langle w, e \rangle^2\,d\mathcal{H}^{m-1}(w) = \frac{1}{m}, \qquad \frac{1}{\omega_{m-1}}\int_{\mathbb{S}^{m-1}} \langle w, e \rangle^4\,d\mathcal{H}^{m-1}(w) = \frac{3}{m(m + 2)},
+\]
+
+by symmetry of $\sum_{j=1}^m w_j^2 = 1$ for the second moment and Beta evaluation of the integral $\int_0^\pi \cos^4\varphi\sin^{m-2}\varphi\,d\varphi = \mathrm{B}(\tfrac{5}{2}, \tfrac{m-1}{2})$ for the fourth moment.
+
+\begin{proposition}[Kinematic Crofton--Stiefel formula for $\mathcal{L}^{(\varepsilon)}$]\label{prop:2.5}
+Let $d \ge 3$, let $f : E_{d+1} \to \mathbb{R}$ be $C^1$, and let $\varepsilon > 0$. Then
+\[
+  \mathcal{L}^{(\varepsilon)}(f) = \frac{\pi\,\omega_{d-1}}{2\varepsilon}\int_{V_2(E_{d+1})} \mathbf{1}_{\{|f(u)| < \varepsilon\}}\,|Df(u)(v)|\,d\sigma_d(u, v)
+\]
+\[
+  = \frac{\omega_{d-1}}{4\varepsilon}\int_{V_2(E_{d+1})} \left(\int_0^{2\pi} \mathbf{1}_{\{|f(\gamma_{u,v}(\varphi))| < \varepsilon\}}\,\bigl|(f \circ \gamma_{u,v})'(\varphi)\bigr|\,d\varphi\right) d\sigma_d(u, v),
+\]
+
+where $\gamma_{u,v}(\varphi) = \cos\varphi\,u + \sin\varphi\,v$.
+\end{proposition}
+
+\begin{proof}
+For each $u \in \mathbb{S}^d$ and $v = Q_u(0, w) \in u^\perp \cap \mathbb{S}^d$, we have $Df(u)(v) = \langle \nabla_{\mathbb{S}^d} f(u), v \rangle = \langle Q_u^{-1}\nabla_{\mathbb{S}^d} f(u), (0, w) \rangle$. By homogeneity and the first-absolute-moment identity above,
+\[
+  \int_{\mathbb{S}^{d-1}} \bigl|Df(u)\bigl(Q_u(0, w)\bigr)\bigr|\,d\mathcal{H}^{d-1}(w) = \frac{\omega_d}{\pi}\,\|\nabla_{\mathbb{S}^d} f(u)\|.
+\]
+
+Integrating $\mathbf{1}_{\{|f(u)| < \varepsilon\}}$ against this identity over $u \in \mathbb{S}^d$ and applying Lemma~\ref{lem:2.4}(1) cancels $\omega_d$ and produces the first equality (since $\frac{1}{2\varepsilon} = \frac{\pi\omega_{d-1}}{2\varepsilon}\cdot\frac{1}{\omega_d\omega_{d-1}}\cdot\frac{\omega_d}{\pi}$). Notice that $\gamma_{u,v}(\varphi)$ and $\gamma_{u,v}'(\varphi) = -\sin\varphi\,u + \cos\varphi\,v$ are precisely the two components of $\mathcal{R}_\varphi(u, v)$. By Lemma~\ref{lem:2.4}(2), averaging over $\varphi \in [0, 2\pi]$ and exchanging the integrals via Tonelli/Fubini multiplies by $(2\pi)^{-1}$, giving $\frac{\pi\omega_{d-1}}{2\varepsilon}\cdot\frac{1}{2\pi} = \frac{\omega_{d-1}}{4\varepsilon}$.
+\end{proof}
+
+\subsection{\texorpdfstring{Deterministic uniform degree bound for $\mathcal{L}^{(\varepsilon)}(p)$}{Deterministic uniform degree bound for smoothed nodal volume}}\label{subsec:2.4}
+
+
+\begin{proposition}[Deterministic uniform polynomial bound]\label{prop:2.6}
+Let $d \ge 3$, let $\ell \ge 1$, and let $p \in \mathbb{R}[x_0, \dots, x_d]$ be homogeneous of degree $\ell$. Then for every $(u, v) \in E_{d+1} \times E_{d+1}$ and every $\varepsilon > 0$, setting $g(\varphi) = p(\cos\varphi\,u + \sin\varphi\,v)$,
+\[
+  \int_0^{2\pi} \mathbf{1}_{\{|g(\varphi)| < \varepsilon\}}\,|g'(\varphi)|\,d\varphi \le 4(\ell + 1)\varepsilon,
+\]
+
+and consequently
+\[
+  0 \le \mathcal{L}^{(\varepsilon)}(p) \le (\ell + 1)\,\omega_{d-1}.
+\]
+\end{proposition}
+
+\begin{proof}
+First observe that on any compact interval $[a, b]$ on whose open interior $(a, b)$ a $C^1$ function $g$ has no critical point ($g'(x) \neq 0$ for all $x \in (a, b)$), we have
+\[
+  \int_a^b \mathbf{1}_{\{|g(x)| < \varepsilon\}}\,|g'(x)|\,dx \le 2\varepsilon.
+\]
+
+Indeed, by the intermediate value theorem and continuity of $g'$, either $g' \ge 0$ on $[a, b]$ or $g' \le 0$ on $[a, b]$. For any $\eta > 0$, define the smooth even function $\psi_\eta(t) = \bigl(1 + (\max(|t| - \varepsilon, 0)/\eta)^2\bigr)^{-1} \in (0, 1]$ and its primitive $\Phi_\eta(y) = \int_0^y \psi_\eta(t)\,dt$. Then $\psi_\eta(t) = 1$ for $|t| \le \varepsilon$, while for $u > \varepsilon$ one has $\int_\varepsilon^u \psi_\eta(t)\,dt = \eta\arctan((u - \varepsilon)/\eta) < \frac{\pi}{2}\eta$, so $|\Phi_\eta(y)| \le \varepsilon + \frac{\pi}{2}\eta$ for all $y \in \mathbb{R}$. Since $g'$ has constant sign on $[a, b]$,
+\begin{align*}
+  \int_a^b \mathbf{1}_{\{|g(x)| < \varepsilon\}}\,|g'(x)|\,dx
+    &\le \int_a^b \psi_\eta(g(x))\,|g'(x)|\,dx
+     = \left|\int_a^b \psi_\eta(g(x))\,g'(x)\,dx\right| \\
+    &= |\Phi_\eta(g(b)) - \Phi_\eta(g(a))| \le 2\varepsilon + \pi\eta,
+\end{align*}
+
+and letting $\eta \downarrow 0$ yields the $2\varepsilon$ bound. By induction on $|S|$, if $S \subset (a, b)$ is a finite set containing all zeros of $g'$ in $(a, b)$, partitioning $[a, b]$ at the points of $S$ gives $\int_a^b \mathbf{1}_{\{|g| < \varepsilon\}}|g'| \le (|S| + 1)\cdot 2\varepsilon$.
+
+Now let $g(\varphi) = p(\cos\varphi\,u + \sin\varphi\,v)$. If $g' \equiv 0$, the integral is $0$. Otherwise choose $\varphi_0 \in \mathbb{R}$ with $g'(\varphi_0) \neq 0$, set $\alpha = \varphi_0 - \pi$, and shift $g_1(\psi) = g(\psi + \alpha) = p(\cos\psi\,\widetilde{u} + \sin\psi\,\widetilde{v})$, where $\widetilde{u} = \cos\alpha\,u + \sin\alpha\,v$ and $\widetilde{v} = -\sin\alpha\,u + \cos\alpha\,v$, so that $g_1'(\pi) = g'(\varphi_0) \neq 0$. Consider the univariate polynomial
+\[
+  Q(t) = p\bigl((1 - t^2)\widetilde{u} + 2t\,\widetilde{v}\bigr) \in \mathbb{R}[t].
+\]
+
+Because $p$ is homogeneous of degree $\ell$ and each coordinate of $(1 - t^2)\widetilde{u} + 2t\,\widetilde{v}$ has degree at most $2$, we have $\deg Q \le 2\ell$, and for every $t \in \mathbb{R}$ the trigonometric identities $\cos(2\arctan t) = \frac{1 - t^2}{1 + t^2}$ and $\sin(2\arctan t) = \frac{2t}{1 + t^2}$ together with $\ell$-homogeneity give
+\[
+  g_1(2\arctan t) = (1 + t^2)^{-\ell}\,Q(t).
+\]
+
+Differentiating in $t$ yields
+\[
+  g_1'(2\arctan t)\cdot\frac{2}{1 + t^2} = (1 + t^2)^{-(\ell + 1)}\,R(t), \qquad R(t) = (1 + t^2) Q'(t) - 2\ell t\,Q(t).
+\]
+
+Clearly $\deg R \le 2\ell + 1$. Moreover, $R$ is not the zero polynomial: if $R \equiv 0$, then $g_1'(\psi) = 0$ for all $\psi \in (-\pi, \pi)$ via $t = \tan(\psi/2)$, and continuity as $\psi \uparrow \pi$ would give $g_1'(\pi) = 0$, contradicting our choice of $\varphi_0$. Hence $R$ has at most $2\ell + 1$ real roots, so $S = \{2\arctan t : R(t) = 0\} \subset (-\pi, \pi)$ has cardinality $|S| \le 2\ell + 1$ and contains all zeros of $g_1'$ in $(-\pi, \pi)$. By $2\pi$-periodicity of $g$ and the partitioned monotone bound,
+\[
+  \int_0^{2\pi} \mathbf{1}_{\{|g(\varphi)| < \varepsilon\}}\,|g'(\varphi)|\,d\varphi = \int_{-\pi}^\pi \mathbf{1}_{\{|g_1(\psi)| < \varepsilon\}}\,|g_1'(\psi)|\,d\psi \le (|S| + 1)\cdot 2\varepsilon \le (2\ell + 2)\cdot 2\varepsilon = 4(\ell + 1)\varepsilon.
+\]
+
+Substituting this pointwise estimate into Proposition~\ref{prop:2.5} and using $\sigma_d(V_2(E_{d+1})) = 1$ gives $\mathcal{L}^{(\varepsilon)}(p) \le \frac{\omega_{d-1}}{4\varepsilon}\cdot 4(\ell + 1)\varepsilon = (\ell + 1)\,\omega_{d-1}$.
+\end{proof}
+
+---
+
+\section{Spherical Harmonic Addition Kernel, Gegenbauer Equation, and Almost-Sure Regularity}\label{sec:3}
+
+
+Fix $d \ge 2$, $\ell \ge 0$, and an $L^2(\mathbb{S}^d, \mathcal{H}^d)$-orthonormal basis $Y = (Y_1, \dots, Y_n)$ of $\mathcal{E}_{\ell;d}$ with $n = n_{\ell;d} > 0$. Define the reproducing kernel and normalized correlation kernel
+\[
+  Z_\ell(x, y) = \sum_{i=1}^n Y_i(x)\,Y_i(y), \qquad K_\ell(x, y) = \frac{\omega_d}{n}\,Z_\ell(x, y) \qquad (x, y \in E_{d+1}).
+\]
+
+\subsection{Orthogonal invariance and the Gegenbauer differential equation}\label{subsec:3.1}
+
+
+\begin{proposition}[Addition theorem and Gegenbauer equation]\label{prop:3.1}
+Let $d \ge 2$ and let $Y = (Y_1, \dots, Y_n)$ be an orthonormal basis of $\mathcal{E}_{\ell;d}$.
+\begin{enumerate}
+\item For every $Q \in O(d+1)$ and all $x, y \in E_{d+1}$, $Z_\ell(Qx, Qy) = Z_\ell(x, y)$. In particular, $Z_\ell(x, x) = n / \omega_d$ and $K_\ell(x, x) = 1$ for every $x \in \mathbb{S}^d$, and the normalized vector $q(x) = \sqrt{\omega_d / n}\,(Y_1(x), \dots, Y_n(x)) \in E_n$ satisfies $\langle q(x), q(y) \rangle = K_\ell(x, y)$ and $\|q(x)\| = 1$ for all $x, y \in \mathbb{S}^d$.
+\item Define the angular correlation function $g_\ell : \mathbb{R} \to \mathbb{R}$ by
+\[
+  g_\ell(\theta) = K_\ell(e_0,\,\cos\theta\,e_0 + \sin\theta\,e_1).
+\]
+  Then $g_\ell$ is $C^\infty$, even, $2\pi$-periodic, satisfies $g_\ell(\pi - \theta) = (-1)^\ell g_\ell(\theta)$, $g_\ell(0) = 1$, $g_\ell'(0) = 0$, $|g_\ell(\theta)| \le 1$, and $K_\ell(x, y) = g_\ell(\arccos\langle x, y \rangle)$ for all $x, y \in \mathbb{S}^d$.
+\item On $(0, \pi)$, $g_\ell$ satisfies the Gegenbauer differential equation
+\[
+  g_\ell''(\theta) + (d - 1)\frac{\cos\theta}{\sin\theta}\,g_\ell'(\theta) + E_{\ell;d}\,g_\ell(\theta) = 0, \qquad E_{\ell;d} = \ell(\ell + d - 1),
+\]
+  and consequently $g_\ell''(0) = -E_{\ell;d}/d = -\lambda_{d,\ell}$.
+\item For every $x \in \mathbb{S}^d$ and every unit tangent vector $v \in x^\perp \cap \mathbb{S}^d$, differentiating $q(x)$ in direction $v$ yields $\|Dq(x)(v)\|^2 = \lambda_{d,\ell}$ and $\langle q(x), Dq(x)(v) \rangle = 0$; more generally, if $(v_1, \dots, v_d)$ is an orthonormal basis of $x^\perp$, then for $\ell \ge 1$ the $d + 1$ vectors
+\[
+  q(x),\ \lambda_{d,\ell}^{-1/2} Dq(x)(v_1),\ \dots,\ \lambda_{d,\ell}^{-1/2} Dq(x)(v_d) \in E_n
+\]
+  are orthonormal, and for any $y = \cos\theta\,x + \sin\theta\,w$ ($w \in x^\perp \cap \mathbb{S}^d$, $\theta \in [0, \pi]$) and any $v \in x^\perp \cap \mathbb{S}^d$,
+\[
+  \langle q(x), q(y) \rangle = g_\ell(\theta), \qquad \bigl\langle \lambda_{d,\ell}^{-1/2} Dq(x)(v),\,q(y) \bigr\rangle = -\lambda_{d,\ell}^{-1/2}\,g_\ell'(\theta)\,\langle v, w \rangle.
+\]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) For any $Q \in O(d+1)$, composition $p \mapsto p \circ Q$ preserves homogeneity of degree $\ell$, commutes with the ambient Laplacian $\Delta$ (by the chain rule and orthogonality of $Q$), and preserves the $L^2(\mathbb{S}^d, \mathcal{H}^d)$ inner product. Expanding $Y_i \circ Q = \sum_{j=1}^n M_{ij} Y_j$ yields an orthogonal $n \times n$ matrix $M$, whence $\sum_i Y_i(Qx) Y_i(Qy) = \sum_j Y_j(x) Y_j(y)$. Thus $x \mapsto Z_\ell(x, x)$ is constant on $\mathbb{S}^d$; integrating over $\mathbb{S}^d$ produces $\omega_d Z_\ell(x, x) = \sum_{i=1}^n \int_{\mathbb{S}^d} Y_i^2\,d\mathcal{H}^d = n$.
+
+(2) Transitivity of $O(d+1)$ on pairs $(x, y) \in \mathbb{S}^d \times \mathbb{S}^d$ with prescribed inner product $\langle x, y \rangle = \cos\theta$ shows that $K_\ell(x, y) = g_\ell(\theta)$. Evenness comes from switching $e_1 \mapsto -e_1$, the parity relation $g_\ell(\pi - \theta) = (-1)^\ell g_\ell(\theta)$ combines evenness with $(-\mathrm{Id})^\ell$-homogeneity $K_\ell(e_0, -y) = (-1)^\ell K_\ell(e_0, y)$, and $|g_\ell(\theta)| \le 1$ is Cauchy--Schwarz for $\langle q(x), q(y) \rangle$.
+
+(3) The zonal polynomial $h(y) = K_\ell(e_0, y)$ belongs to $\mathcal{E}_{\ell;d}$ (so $\Delta h = 0$ on $E_{d+1}$ and $h(ry) = r^\ell h(y)$) and for every $y \in E_{d+1}$ with $y \notin \mathbb{R} e_0$ equals $\|y\|^\ell g_\ell(\arccos(y_0 / \|y\|))$. Evaluating at $y = \cos\theta\,e_0 + \sin\theta\,e_1$ for $\theta \in (0, \pi)$ and computing $\sum_{j=0}^d \partial_j^2 h(y) = 0$ directly by the chain rule: in the $(e_0, e_1)$-plane, radial and angular polar derivatives yield $\ell(\ell - 1) g_\ell(\theta) + \ell g_\ell(\theta) + g_\ell''(\theta) = \ell^2 g_\ell(\theta) + g_\ell''(\theta)$, while for each of the remaining $d - 1$ transverse directions $e_k$ ($2 \le k \le d$), $r(s) = \sqrt{1 + s^2}$ has $r'(0) = 0$, $r''(0) = 1$ and $\arccos(\cos\theta / \sqrt{1 + s^2})$ has first derivative $0$ and second derivative $\cos\theta / \sin\theta$ at $s = 0$, contributing $\ell g_\ell(\theta) + (\cos\theta / \sin\theta) g_\ell'(\theta)$ per direction. Summing gives
+\[
+  0 = \Delta h(y) = g_\ell''(\theta) + (d - 1)\frac{\cos\theta}{\sin\theta}\,g_\ell'(\theta) + \bigl(\ell^2 + (d - 1)\ell\bigr) g_\ell(\theta).
+\]
+
+Passing to the limit $\theta \downarrow 0$, since $\lim_{\theta \to 0} \frac{\cos\theta}{\sin\theta} g_\ell'(\theta) = g_\ell''(0)$ (using $g_\ell'(0) = 0$), we obtain $d\,g_\ell''(0) + E_{\ell;d}\,g_\ell(0) = 0$, so $g_\ell''(0) = -E_{\ell;d}/d = -\lambda_{d,\ell}$. (In particular, $g_\ell(\theta) = C_\ell^{((d-1)/2)}(\cos\theta) / C_\ell^{((d-1)/2)}(1)$ is the normalized ultraspherical polynomial of index $(d-1)/2$; working directly from the ODE makes all identities self-contained.)
+
+(4) For $v_a, v_b \in x^\perp \cap \mathbb{S}^d$, differentiating $\langle q(x), q(x) \rangle = 1$ along $v_a$ gives $\langle q(x), Dq(x)(v_a) \rangle = 0$. Differentiating $\langle q(\cos t\,x + \sin t\,v_a), q(\cos s\,x + \sin s\,v_b) \rangle$ at $t = s = 0$: when $v_a = v_b$, $\langle \cos t\,x + \sin t\,v_a, \cos s\,x + \sin s\,v_a \rangle = \cos(t - s)$, so $\partial_t \partial_s|_{0,0} g_\ell(t - s) = -g_\ell''(0) = \lambda_{d,\ell}$; when $v_a \perp v_b$, polarization (applying the unit case to $(v_a \pm v_b)/\sqrt{2}$) yields $\langle Dq(x)(v_a), Dq(x)(v_b) \rangle = 0$. Finally, for $y = \cos\theta\,x + \sin\theta\,w$ and $\theta \in (0, \pi)$, differentiating $\langle q(\cos t\,x + \sin t\,v), q(y) \rangle = g_\ell(\arccos(\cos t\cos\theta + \sin t\sin\theta\langle v, w \rangle))$ at $t = 0$ produces $\langle Dq(x)(v), q(y) \rangle = (-g_\ell'(\theta)/\sin\theta)\cdot(\sin\theta\langle v, w \rangle) = -g_\ell'(\theta)\langle v, w \rangle$, which also holds at $\theta \in \{0, \pi\}$ by continuity since $g_\ell'(0) = g_\ell'(\pi) = 0$.
+\end{proof}
+
+\subsection{Almost-sure nodal regularity}\label{subsec:3.2}
+
+
+\begin{proposition}[Almost-sure nodal regularity]\label{prop:3.2}
+Let $d \ge 3$, $\ell \ge 1$, and let $Y = (Y_1, \dots, Y_n)$ be an orthonormal basis of $\mathcal{E}_{\ell;d}$. Then for $\gamma_n$-almost every $a \in \mathbb{R}^n$, the random harmonic $f_\ell(x) = \sum_{i=1}^n a_i Y_i(x)$ is nodally regular on $\mathbb{S}^d$, and hence $\lim_{\varepsilon \downarrow 0} \mathcal{L}^{(\varepsilon)}(f_\ell) = \mathcal{L}_{\ell;d-1}(a)$ and $\mathcal{L}_{\ell;d-1}(a) \le (\ell + 1)\,\omega_{d-1}$.
+\end{proposition}
+
+\begin{proof}
+Cover $\mathbb{S}^d$ by $2(d + 1)$ open hemisphere graph charts $\gamma : B_{E_d}(0, 1) \to \mathbb{S}^d$. In each chart, for every $z \in B_{E_d}(0, 1)$ define the $(d + 1) \times n$ matrix $M(z)$ whose rows are the evaluation row $(Y_i(\gamma(z)))_{i=1}^n$ and the $d$ partial derivative rows $(\partial_r(Y_i \circ \gamma)(z))_{i=1}^n$ ($1 \le r \le d$). Since $D\gamma(z) : E_d \to T_{\gamma(z)}\mathbb{S}^d$ is a linear isomorphism and $\lambda_{d,\ell} = \ell(\ell + d - 1)/d > 0$, Proposition~\ref{prop:3.1}(4) implies that the $d + 1$ rows of $M(z)$ are linearly independent in $\mathbb{R}^n$ (in particular $n \ge d + 1$). Note that $f_\ell(\gamma(z)) = 0$ and $\nabla_{\mathbb{S}^d} f_\ell(\gamma(z)) = 0$ if and only if $M(z) a = 0$.
+
+Fix any $z_0 \in B_{E_d}(0, 1)$. Because $M(z_0)$ has row rank $d + 1$, it possesses an invertible $(d + 1) \times (d + 1)$ minor indexed by columns $I \subset \{1, \dots, n\}$, $|I| = d + 1$, which by continuity of $M$ remains invertible on an open ball $B(z_0, \delta) \subset B_{E_d}(0, 1)$. Writing $a = (a_I, a_{I^c})$, for each fixed $a_{I^c} \in \mathbb{R}^{n - d - 1}$ the equation $M(z) a = 0$ determines $a_I = \Theta_{a_{I^c}}(z) = -M_I(z)^{-1} M_{I^c}(z) a_{I^c}$, where $\Theta_{a_{I^c}} : B(z_0, \delta) \to \mathbb{R}^{d+1}$ is $C^1$ (hence locally Lipschitz on each smaller compact ball $\overline{B(z_0, r)} \subset B(z_0, \delta)$). Since a Lipschitz map from a subset of $\mathbb{R}^d$ into $\mathbb{R}^{d+1}$ maps sets of finite $\mathcal{H}^d$-measure to sets of $(d + 1)$-dimensional Lebesgue measure zero, $\mathrm{vol}_{d+1}(\Theta_{a_{I^c}}(B(z_0, \delta))) = 0$, hence $\gamma_{d+1}(\Theta_{a_{I^c}}(B(z_0, \delta))) = 0$. Integrating over $a_{I^c} \sim \gamma_{n - d - 1}$ via Tonelli's theorem gives $\gamma_n(\{a : \exists z \in B(z_0, \delta),\ M(z) a = 0\}) = 0$. Covering $B_{E_d}(0, 1)$ by countably many such balls and taking the union over the $2(d + 1)$ hemispheres proves almost-sure nodal regularity. The final two assertions follow from Propositions 2.3 and 2.6.
+\end{proof}
+
+---
+
+\section{\texorpdfstring{Three-Variable Fourth-Hermite Kac--Rice Limit and Sample-Trispectrum Variance Projection}{Three-Variable Fourth-Hermite Kac-Rice Limit and Sample-Trispectrum Variance Projection}}\label{sec:4}
+
+
+Let $H_4(z) = z^4 - 6z^2 + 3$ be the fourth probabilists' Hermite polynomial. Recall the standard one-dimensional Gaussian moments under $\gamma_1 = \mathcal{N}(0, 1)$: using $\int_{\mathbb{R}} |z|^m\,d\gamma_1(z) = 2^{m/2}\Gamma(\frac{m+1}{2})/\sqrt{\pi}$ and parity, we have $\int z^{2k+1}\,d\gamma_1 = 0$, $\int z^2\,d\gamma_1 = 1$, $\int z^4\,d\gamma_1 = 3$, $\int z^6\,d\gamma_1 = 15$, $\int z^8\,d\gamma_1 = 105$, and the three odd absolute moments
+\[
+  \int_{\mathbb{R}} |z|\,d\gamma_1(z) = \sqrt{\frac{2}{\pi}}, \qquad \int_{\mathbb{R}} |z|\,z^2\,d\gamma_1(z) = 2\sqrt{\frac{2}{\pi}}, \qquad \int_{\mathbb{R}} |z|\,z^4\,d\gamma_1(z) = 8\sqrt{\frac{2}{\pi}}.
+\]
+
+For any $\mu, \tau \in \mathbb{R}$, expanding $(\mu + \tau w)^4$ and $(\mu + \tau w)^2$ and integrating against $w \sim \gamma_1$ gives the conditional fourth-Hermite identity
+\[
+  \int_{\mathbb{R}} H_4(\mu + \tau w)\,d\gamma_1(w) = \mu^4 - 6(1 - \tau^2)\mu^2 + 3(1 - \tau^2)^2.
+\]
+
+In particular, $\int_{\mathbb{R}} H_4(z)\,d\gamma_1(z) = 0$ (take $\mu = 0, \tau = 1$), $\int_{\mathbb{R}} H_4(z)^2\,d\gamma_1(z) = 24$, and for any two unit vectors $q_1, q_2 \in E_n$ with correlation $\rho = \langle q_1, q_2 \rangle$, decomposing $\langle a, q_2 \rangle = \rho Z_1 + \sqrt{1 - \rho^2}\,W$ with $(Z_1, W) \sim \gamma_1 \otimes \gamma_1$ yields Mehler's fourth-Hermite covariance identity
+\[
+  \mathbb{E}_{a \sim \gamma_n}\bigl[H_4(\langle a, q_1 \rangle)\,H_4(\langle a, q_2 \rangle)\bigr] = \int_{\mathbb{R}} H_4(z_1)\,\rho^4 H_4(z_1)\,d\gamma_1(z_1) = 24\,\rho^4.
+\]
+
+\subsection{\texorpdfstring{Three-variable Gaussian fourth-Hermite Kac--Rice limit}{Three-variable Gaussian fourth-Hermite Kac-Rice limit}}\label{subsec:4.1}
+
+
+\begin{lemma}[Three-variable fourth-Hermite Kac--Rice limit]\label{lem:4.1}
+Let $q_1, q_2, q_3 \in E_n$ satisfy $\|q_1\| = \|q_2\| = \|q_3\| = 1$ and $\langle q_1, q_2 \rangle = 0$. Set $\alpha = \langle q_1, q_3 \rangle$, $\beta = \langle q_2, q_3 \rangle$, and for $\varepsilon > 0$ define
+\[
+  \Phi_{q_1, q_2, q_3}(\varepsilon) = \frac{1}{2\varepsilon}\,\mathbb{E}_{a \sim \gamma_n}\negthinspace \left[\mathbf{1}_{\{|\langle a, q_1 \rangle| < \varepsilon\}}\,|\langle a, q_2 \rangle|\,H_4(\langle a, q_3 \rangle)\right].
+\]
+
+Then $|\Phi_{q_1, q_2, q_3}(\varepsilon)| \le 200$ for every $\varepsilon > 0$ (uniformly in $n$ and $q_1, q_2, q_3$), and
+\[
+  \lim_{\varepsilon \downarrow 0} \Phi_{q_1, q_2, q_3}(\varepsilon) = \frac{1}{\pi}\bigl(3\alpha^4 - 6\alpha^2\beta^2 - \beta^4\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+Write $u = q_3 - \alpha q_1 - \beta q_2$. Since $(q_1, q_2)$ is orthonormal and $\|q_3\| = 1$, we have $\alpha^2 + \beta^2 \le 1$ and $\tau^2 = \|u\|^2 = 1 - \alpha^2 - \beta^2 \ge 0$. Set $Z_1 = \langle a, q_1 \rangle$ and $Z_2 = \langle a, q_2 \rangle$, so $(Z_1, Z_2) \sim \gamma_1 \otimes \gamma_1$. If $\tau = 0$, then $\langle a, q_3 \rangle = \alpha Z_1 + \beta Z_2$ and $1 - \tau^2 = \alpha^2 + \beta^2 = 1$; if $\tau > 0$, extending $(q_1, q_2, u/\tau)$ to an orthonormal basis shows $(Z_1, Z_2, W) \sim \gamma_1^{\otimes 3}$ with $\langle a, q_3 \rangle = \alpha Z_1 + \beta Z_2 + \tau W$. Integrating out $W$ via the conditional fourth-Hermite identity (which holds trivially when $\tau = 0$ as well) gives in both cases
+\[
+  \Phi_{q_1, q_2, q_3}(\varepsilon) = \frac{1}{2\varepsilon}\int_{-\varepsilon}^\varepsilon g(z_1)\,d\gamma_1(z_1),
+\]
+
+where, setting $s = \alpha^2 + \beta^2 = 1 - \tau^2 \in [0, 1]$,
+\[
+  g(z_1) = \int_{\mathbb{R}} |z_2|\,\bigl((\alpha z_1 + \beta z_2)^4 - 6s(\alpha z_1 + \beta z_2)^2 + 3s^2\bigr)\,d\gamma_1(z_2).
+\]
+
+Observe that $g$ is continuous (indeed, a degree-$4$ polynomial in $z_1$) and that at $z_1 = 0$, using the three absolute Gaussian moments above,
+\[
+  g(0) = \beta^4 \cdot 8\sqrt{\frac{2}{\pi}} - 6s\beta^2 \cdot 2\sqrt{\frac{2}{\pi}} + 3s^2 \cdot \sqrt{\frac{2}{\pi}} = \sqrt{\frac{2}{\pi}}\bigl(8\beta^4 - 12(\alpha^2 + \beta^2)\beta^2 + 3(\alpha^2 + \beta^2)^2\bigr)
+\]
+\[
+  = \sqrt{\frac{2}{\pi}}\bigl(3\alpha^4 - 6\alpha^2\beta^2 - \beta^4\bigr).
+\]
+
+Since $d\gamma_1(z_1) = \frac{1}{\sqrt{2\pi}} e^{-z_1^2/2}\,dz_1$ has continuous density equal to $\frac{1}{\sqrt{2\pi}}$ at $z_1 = 0$, the fundamental theorem of calculus gives
+\[
+  \lim_{\varepsilon \downarrow 0} \Phi_{q_1, q_2, q_3}(\varepsilon) = \frac{1}{\sqrt{2\pi}}\,g(0) = \frac{1}{\pi}\bigl(3\alpha^4 - 6\alpha^2\beta^2 - \beta^4\bigr).
+\]
+
+For the uniform bound: if $\varepsilon \ge 1$, then $\frac{1}{2\varepsilon} \le \frac{1}{2}$ and $|\Phi_{q_1, q_2, q_3}(\varepsilon)| \le \frac{1}{2}(\mathbb{E}[Z_2^2]\,\mathbb{E}[H_4(Z_3)^2])^{1/2} = \frac{\sqrt{24}}{2} < 200$. If $0 < \varepsilon < 1$, then for $|z_1| < \varepsilon < 1$ and $|\alpha|, |\beta|, s \le 1$, using $|\alpha z_1 + \beta z_2| \le 1 + |z_2|$ gives
+\begin{align*}
+  |z_2|\,\bigl|(\alpha z_1 + \beta z_2)^4 - 6s(\alpha z_1 + \beta z_2)^2 + 3s^2\bigr|
+    &\le |z_2|\bigl((1 + |z_2|)^4 + 6(1 + |z_2|)^2 + 3\bigr) \\
+    &= 10|z_2| + 16 z_2^2 + 12|z_2|^3 + 4 z_2^4 + |z_2|^5,
+\end{align*}
+
+and integrating termwise against $d\gamma_1(z_2)$ yields $|g(z_1)| \le 10\sqrt{2/\pi} + 16 + 12\cdot 2\sqrt{2/\pi} + 4\cdot 3 + 8\sqrt{2/\pi} = 28 + 42\sqrt{2/\pi} < 62$ for all $|z_1| < \varepsilon$, whence $|\Phi_{q_1, q_2, q_3}(\varepsilon)| \le \frac{62}{\sqrt{2\pi}} < 25 < 200$ for all $0 < \varepsilon < 1$ as well.
+\end{proof}
+
+\subsection{\texorpdfstring{Moments of the sample trispectrum and finite-$\ell$ variance projection}{Moments of the sample trispectrum and finite-ell variance projection}}\label{subsec:4.2}
+
+
+Define the sample trispectrum of $Y$ by
+\[
+  \mathcal{S}_\ell(a) = \int_{\mathbb{S}^d} H_4\bigl(T_\ell(x)\bigr)\,d\mathcal{H}^d(x), \qquad T_\ell(x) = \langle a, q(x) \rangle = \sqrt{\frac{\omega_d}{n}}\sum_{i=1}^n a_i Y_i(x).
+\]
+
+\begin{lemma}[Mean and variance of the sample trispectrum]\label{lem:4.2}
+For every $d \ge 3$, $\ell \ge 0$, and orthonormal basis $Y = (Y_1, \dots, Y_n)$ of $\mathcal{E}_{\ell;d}$, $\mathcal{S}_\ell$ is continuous and belongs to $L^2(\gamma_n)$, with $\mathbb{E}[\mathcal{S}_\ell] = 0$ and
+\[
+  \mathbb{E}[\mathcal{S}_\ell^2] = 24\,\omega_d\,\omega_{d-1}\int_0^\pi g_\ell(\theta)^4\,\sin^{d-1}\theta\,d\theta > 0.
+\]
+\end{lemma}
+
+\begin{proof}
+Since $x \mapsto q(x)$ is continuous on the compact sphere $\mathbb{S}^d$ with $\|q(x)\| = 1$, we have $|H_4(\langle a, q(x) \rangle)| \le \|a\|^4 + 6\|a\|^2 + 3$, which lies in $L^2(\gamma_n)$. Hence $\mathcal{S}_\ell \in L^2(\gamma_n)$ and Fubini's theorem applies to both moments: $\mathbb{E}[\mathcal{S}_\ell] = \int_{\mathbb{S}^d} \mathbb{E}[H_4(\langle a, q(x) \rangle)]\,d\mathcal{H}^d(x) = 0$, while by Mehler's identity, Proposition~\ref{prop:3.1}(2), $O(d+1)$-invariance, and Lemma~\ref{lem:2.2}(2),
+\[
+  \mathbb{E}[\mathcal{S}_\ell^2] = \iint_{\mathbb{S}^d \times \mathbb{S}^d} 24\,K_\ell(x, y)^4\,d\mathcal{H}^d(x)\,d\mathcal{H}^d(y) = 24\,\omega_d\,\omega_{d-1}\int_0^\pi g_\ell(\theta)^4\,\sin^{d-1}\theta\,d\theta.
+\]
+
+The integral is strictly positive because its integrand is continuous and nonnegative on $[0, \pi]$ and strictly positive near $0$ (as $g_\ell(0) = 1$).
+\end{proof}
+
+\begin{theorem}[Exact finite-$\ell$ sample-trispectrum variance lower bound]\label{thm:4.3}
+Let $d \ge 3$, $\ell \ge 1$, and let $Y = (Y_1, \dots, Y_n)$ be an orthonormal basis of $\mathcal{E}_{\ell;d}$. Write $\kappa_{d,\ell} = \sqrt{E_{\ell;d}} = \sqrt{\ell(\ell + d - 1)}$ and $\lambda_{d,\ell} = E_{\ell;d}/d = \kappa_{d,\ell}^2 / d$. Set
+\[
+  \mathcal{C}_\ell = \int_0^\pi \left(3\,g_\ell(\theta)^4 - 6\,g_\ell(\theta)^2\negthinspace \left(\frac{g_\ell'(\theta)}{\kappa_{d,\ell}}\right)^{\negthinspace 2} - \frac{3d}{d + 2}\negthinspace \left(\frac{g_\ell'(\theta)}{\kappa_{d,\ell}}\right)^{\negthinspace 4}\right)\sin^{d-1}\theta\,d\theta,
+\]
+\[
+  \mathcal{V}_\ell = \int_0^\pi g_\ell(\theta)^4\,\sin^{d-1}\theta\,d\theta.
+\]
+
+Then $\mathcal{L}_{\ell;d-1} \in L^2(\gamma_n)$, $\mathbb{E}[\mathcal{L}_{\ell;d-1}\,\mathcal{S}_\ell] = \omega_{d-1}^2\sqrt{\lambda_{d,\ell}}\,\mathcal{C}_\ell$, and
+\[
+  \mathrm{Var}_{\gamma_n}(\mathcal{L}_{\ell;d-1}) \ge \frac{\bigl(\omega_{d-1}^2\sqrt{\lambda_{d,\ell}}\,\mathcal{C}_\ell\bigr)^2}{24\,\omega_d\,\omega_{d-1}\,\mathcal{V}_\ell}.
+\]
+\end{theorem}
+
+\begin{proof}
+Set $c_0 = \sqrt{\omega_d / n} > 0$, so $T_\ell(x) = c_0 f_\ell(x)$ has identical nodal set to $f_\ell$. By Proposition~\ref{prop:3.2}, $\mathcal{L}^{(\varepsilon)}(T_\ell)(a) = \mathcal{L}^{(\varepsilon/c_0)}(f_\ell)(a) \to \mathcal{L}_{\ell;d-1}(a)$ as $\varepsilon \downarrow 0$ for $\gamma_n$-almost every $a$, and by Proposition~\ref{prop:2.6} we have the uniform bound $0 \le \mathcal{L}^{(\varepsilon)}(T_\ell)(a) \le (\ell + 1)\,\omega_{d-1}$ for all $a \in \mathbb{R}^n$ and all $\varepsilon > 0$. Consequently $\mathcal{L}_{\ell;d-1}$ is bounded and a.e. measurable, hence square-integrable, and dominated convergence (using $\mathcal{S}_\ell \in L^2(\gamma_n) \subset L^1(\gamma_n)$) gives
+\[
+  \mathbb{E}[\mathcal{L}_{\ell;d-1}\,\mathcal{S}_\ell] = \lim_{\varepsilon \downarrow 0} \mathbb{E}\bigl[\mathcal{L}^{(\varepsilon)}(T_\ell)\,\mathcal{S}_\ell\bigr].
+\]
+
+Once we show $\mathbb{E}[\mathcal{L}_{\ell;d-1}\,\mathcal{S}_\ell] = \omega_{d-1}^2\sqrt{\lambda_{d,\ell}}\,\mathcal{C}_\ell$, the variance inequality follows immediately from Cauchy--Schwarz and Lemma~\ref{lem:4.2}: setting $X = \mathcal{L}_{\ell;d-1} - \mathbb{E}[\mathcal{L}_{\ell;d-1}]$, since $\mathbb{E}[\mathcal{S}_\ell] = 0$ we have $\mathbb{E}[\mathcal{L}_{\ell;d-1}\,\mathcal{S}_\ell]^2 = \mathbb{E}[X\,\mathcal{S}_\ell]^2 \le \mathbb{E}[X^2]\,\mathbb{E}[\mathcal{S}_\ell^2] = \mathrm{Var}(\mathcal{L}_{\ell;d-1})\,\mathbb{E}[\mathcal{S}_\ell^2]$, with $\mathbb{E}[\mathcal{S}_\ell^2] = 24\,\omega_d\,\omega_{d-1}\,\mathcal{V}_\ell > 0$.
+
+To evaluate $\lim_{\varepsilon \downarrow 0} \mathbb{E}[\mathcal{L}^{(\varepsilon)}(T_\ell)\,\mathcal{S}_\ell]$, note that for every $(u, v) \in V_2(E_{d+1})$ and $y \in \mathbb{S}^d$, Proposition~\ref{prop:3.1}(4) gives $T_\ell(u) = \langle a, q_1 \rangle$, $DT_\ell(u)(v) = \sqrt{\lambda_{d,\ell}}\,\langle a, q_2 \rangle$, and $T_\ell(y) = \langle a, q_3 \rangle$, where $q_1 = q(u)$, $q_2 = \lambda_{d,\ell}^{-1/2} Dq(u)(v)$, and $q_3 = q(y)$ satisfy $\|q_1\| = \|q_2\| = \|q_3\| = 1$ and $\langle q_1, q_2 \rangle = 0$. Applying the first identity in Proposition~\ref{prop:2.5} and Fubini's theorem (justified because the integrand is bounded in $L^1$ by $\sigma_d \otimes \mathcal{H}^d|_{\mathbb{S}^d} \otimes \gamma_n$-integrability of $|Z_2|\,|H_4(Z_3)|$), we obtain
+\[
+  \mathbb{E}\bigl[\mathcal{L}^{(\varepsilon)}(T_\ell)\,\mathcal{S}_\ell\bigr] = \pi\,\omega_{d-1}\sqrt{\lambda_{d,\ell}} \int_{V_2(E_{d+1})} \left(\int_{\mathbb{S}^d} \Phi_{q(u),\,\lambda_{d,\ell}^{-1/2}Dq(u)(v),\,q(y)}(\varepsilon)\,d\mathcal{H}^d(y)\right) d\sigma_d(u, v).
+\]
+
+By Lemma~\ref{lem:4.1}, the integrand is uniformly bounded by $200$ on the finite measure space $V_2(E_{d+1}) \times \mathbb{S}^d$ and converges pointwise as $\varepsilon \downarrow 0$ to $\frac{1}{\pi}(3\alpha^4 - 6\alpha^2\beta^2 - \beta^4)$, where $\alpha = \langle q(u), q(y) \rangle$ and $\beta = \langle \lambda_{d,\ell}^{-1/2} Dq(u)(v), q(y) \rangle$. Dominated convergence cancels $\pi$ and yields
+\[
+  \mathbb{E}[\mathcal{L}_{\ell;d-1}\,\mathcal{S}_\ell] = \omega_{d-1}\sqrt{\lambda_{d,\ell}} \int_{V_2(E_{d+1})} \left(\int_{\mathbb{S}^d} \bigl(3\alpha^4 - 6\alpha^2\beta^2 - \beta^4\bigr)\,d\mathcal{H}^d(y)\right) d\sigma_d(u, v).
+\]
+
+Now disintegrate $\sigma_d$ using Lemma~\ref{lem:2.4}(1) and exchange the integrals over $v = Q_u(0, w)$ ($w \in \mathbb{S}^{d-1}$) and $y = Q_u(\cos\theta\,e_0 + \sin\theta\,(0, \eta))$ ($\theta \in (0, \pi)$, $\eta \in \mathbb{S}^{d-1}$, via Lemma~\ref{lem:2.2}(2)). By Proposition~\ref{prop:3.1}(4), we have $\alpha = g_\ell(\theta)$ and $\beta = -\lambda_{d,\ell}^{-1/2} g_\ell'(\theta)\langle w, \eta \rangle$. Using the spherical moment identities $\frac{1}{\omega_{d-1}}\int_{\mathbb{S}^{d-1}} \langle w, \eta \rangle^2\,d\mathcal{H}^{d-1}(w) = \frac{1}{d}$ and $\frac{1}{\omega_{d-1}}\int_{\mathbb{S}^{d-1}} \langle w, \eta \rangle^4\,d\mathcal{H}^{d-1}(w) = \frac{3}{d(d+2)}$, together with $d\,\lambda_{d,\ell} = \kappa_{d,\ell}^2$, gives
+\[
+  \frac{1}{\omega_{d-1}}\int_{\mathbb{S}^{d-1}} \beta^2\,d\mathcal{H}^{d-1}(w) = \frac{g_\ell'(\theta)^2}{d\,\lambda_{d,\ell}} = \left(\frac{g_\ell'(\theta)}{\kappa_{d,\ell}}\right)^{\negthinspace 2},
+\]
+\[
+  \frac{1}{\omega_{d-1}}\int_{\mathbb{S}^{d-1}} \beta^4\,d\mathcal{H}^{d-1}(w) = \frac{3}{d(d+2)}\,\frac{g_\ell'(\theta)^4}{\lambda_{d,\ell}^2} = \frac{3d}{d+2}\negthinspace \left(\frac{g_\ell'(\theta)}{\kappa_{d,\ell}}\right)^{\negthinspace 4}.
+\]
+
+The inner integral is independent of $\eta \in \mathbb{S}^{d-1}$ and $u \in \mathbb{S}^d$; integrating over $\eta$ multiplies by $\omega_{d-1}$ and averaging over $u$ multiplies by $\omega_d / \omega_d = 1$, producing $\mathbb{E}[\mathcal{L}_{\ell;d-1}\,\mathcal{S}_\ell] = \omega_{d-1}^2\sqrt{\lambda_{d,\ell}}\,\mathcal{C}_\ell$.
+\end{proof}
+
+---
+
+\section{\texorpdfstring{Bessel Spherical Average, Uniform Sonin Bounds, and Mehler--Heine Limit}{Bessel Spherical Average, Uniform Sonin Bounds, and Mehler-Heine Limit}}\label{sec:5}
+
+
+\subsection{\texorpdfstring{The Bessel spherical average $g_d$}{The Bessel spherical average g d}}\label{subsec:5.1}
+
+
+For each integer $d \ge 3$ and $t \in \mathbb{R}$, define
+\[
+  g_d(t) = \frac{\omega_{d-2}}{\omega_{d-1}}\int_0^\pi \cos(t\cos\varphi)\,\sin^{d-2}\varphi\,d\varphi.
+\]
+
+By Poisson's integral representation of Bessel functions (Watson \cite[Section 3.3]{Watson44}), $g_d(t) = \Gamma(\frac{d}{2})(2/t)^{(d-2)/2} J_{(d-2)/2}(t)$, with $g_3(t) = \frac{\sin t}{t}$ ($t \neq 0$) and $g_4(t) = \frac{2 J_1(t)}{t}$; we never need external Bessel-function properties, deriving everything directly from the integral above.
+
+\begin{lemma}[Differential equation, spherical Fourier representation, and Sonin decay of $g_d$]\label{lem:5.1}
+Let $d \ge 3$.
+\begin{enumerate}
+\item The function $g_d$ is even and $C^2$ on $\mathbb{R}$, with $g_d(0) = 1$, $g_d'(0) = 0$, and
+\[
+  g_d''(t) + \frac{d - 1}{t}\,g_d'(t) + g_d(t) = 0 \qquad (\forall\,t \neq 0).
+\]
+\item For every $x \in E_d$, $\int_{\mathbb{S}^{d-1}} \cos\langle x, w \rangle\,d\mathcal{H}^{d-1}(w) = \omega_{d-1}\,g_d(\|x\|)$.
+\item For every $t \ge 0$, $g_d(t)^2 + g_d'(t)^2 \le 1$, and there exists $C_d \ge 1$ such that
+\[
+  |g_d(t)| \le C_d\,(1 + t)^{-(d-1)/2}, \qquad |g_d'(t)| \le C_d\,(1 + t)^{-(d-1)/2} \qquad (\forall\,t \ge 0).
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Since $\int_0^\pi \sin^{d-2}\varphi\,d\varphi = \omega_{d-1}/\omega_{d-2}$ (by Lemma~\ref{lem:2.2}(2) applied to $h \equiv 1$ on $\mathbb{S}^{d-1}$), we have $g_d(0) = 1$. Differentiating twice under the integral sign yields
+\begin{align*}
+  g_d'(t) &= -\frac{\omega_{d-2}}{\omega_{d-1}}\int_0^\pi \sin(t\cos\varphi)\cos\varphi\sin^{d-2}\varphi\,d\varphi, \\
+  g_d''(t) &= -\frac{\omega_{d-2}}{\omega_{d-1}}\int_0^\pi \cos(t\cos\varphi)\cos^2\varphi\sin^{d-2}\varphi\,d\varphi,
+\end{align*}
+so in particular $g_d'(0) = 0$. On the other hand, integrating $\frac{d}{d\varphi}[\sin^{d-1}\varphi] = (d-1)\cos\varphi\sin^{d-2}\varphi$ by parts on $[0, \pi]$ (where the boundary terms vanish since $d - 1 \ge 2$) yields
+\[
+  (d - 1)\int_0^\pi \sin(t\cos\varphi)\cos\varphi\sin^{d-2}\varphi\,d\varphi = t\int_0^\pi \cos(t\cos\varphi)\sin^d\varphi\,d\varphi.
+\]
+
+Using $\cos^2\varphi\sin^{d-2}\varphi + \sin^d\varphi = \sin^{d-2}\varphi$ establishes $t\,g_d''(t) + (d-1)g_d'(t) + t\,g_d(t) = 0$.
+
+(2) If $x = 0$, both sides equal $\omega_{d-1}$. If $x \neq 0$, rotate $x/\|x\|$ to $e_0$ and apply Lemma~\ref{lem:2.2}(2) on $\mathbb{S}^{d-1}$.
+
+(3) Differentiating $E(t) = g_d(t)^2 + g_d'(t)^2$ on $(0, \infty)$ using (1) yields $E'(t) = 2 g_d'(t)(g_d(t) + g_d''(t)) = -\frac{2(d-1)}{t} g_d'(t)^2 \le 0$, so $E(t) \le E(0) = 1$ for all $t \ge 0$. For the polynomial decay at infinity, set $\alpha = \frac{d-1}{2} \ge 1$ and $u(t) = t^\alpha g_d(t)$ on $(0, \infty)$. A direct calculation using (1) puts the ODE into Liouville normal form
+\[
+  u''(t) + \left(1 - \frac{\alpha(\alpha - 1)}{t^2}\right) u(t) = 0 \qquad (t > 0).
+\]
+
+Choose $t_0 = \sqrt{2\alpha(\alpha - 1)} + 1 \ge 1$, so $q(t) = 1 - \alpha(\alpha - 1)/t^2 \ge \frac{1}{2}$ and $q'(t) = 2\alpha(\alpha - 1)/t^3 \ge 0$ for all $t \ge t_0$. Consider the Sonin Lyapunov functional $\mathcal{F}(t) = u(t)^2 + u'(t)^2 / q(t)$: differentiating gives $\mathcal{F}'(t) = -q'(t) u'(t)^2 / q(t)^2 \le 0$ for $t \ge t_0$. Thus for all $t \ge t_0$, $u(t)^2 \le \mathcal{F}(t_0)$ and $u'(t)^2 \le q(t)\mathcal{F}(t_0) \le \mathcal{F}(t_0)$, giving $|g_d(t)| \le \sqrt{\mathcal{F}(t_0)}\,t^{-\alpha}$ and $|g_d'(t)| = |t^{-\alpha} u'(t) - \alpha t^{-\alpha - 1} u(t)| \le (1 + \alpha)\sqrt{\mathcal{F}(t_0)}\,t^{-\alpha}$. Combining with $|g_d(t)|, |g_d'(t)| \le 1$ on $[0, t_0]$ yields (3).
+\end{proof}
+
+In particular, since $d \ge 3$ implies $4\cdot\frac{d-1}{2} - (d - 1) = d - 1 \ge 2 > 1$, we have $(1 + t)^{-2(d-1)} t^{d-1} \le (1 + t)^{-(d-1)} \in L^1((0, \infty))$, so all three improper integrals
+\[
+  I_{g^4}(d) = \int_0^\infty g_d(t)^4\,t^{d-1}\,dt, \qquad I_{g^2 g'^2}(d) = \int_0^\infty g_d(t)^2 g_d'(t)^2\,t^{d-1}\,dt, \qquad I_{g'^4}(d) = \int_0^\infty g_d'(t)^4\,t^{d-1}\,dt,
+\]
+
+and hence their linear combination
+\[
+  I_4(d) = \int_0^\infty \left(3\,g_d(t)^4 - 6\,g_d(t)^2 g_d'(t)^2 - \frac{3d}{d + 2}\,g_d'(t)^4\right) t^{d-1}\,dt,
+\]
+
+are absolutely convergent.
+
+\subsection{\texorpdfstring{Mehler--Heine rescaled convergence of the Gegenbauer moments}{Mehler-Heine rescaled convergence of the Gegenbauer moments}}\label{subsec:5.2}
+
+
+\begin{proposition}[High-energy convergence of $\mathcal{V}_\ell$ and $\mathcal{C}_\ell$]\label{prop:5.2}
+Fix $d \ge 3$. As $\ell \to \infty$, uniformly over all orthonormal bases $Y = (Y_1, \dots, Y_n)$ of $\mathcal{E}_{\ell;d}$,
+\[
+  \lim_{\ell \to \infty} \kappa_{d,\ell}^d\,\mathcal{V}_\ell = 2\,I_{g^4}(d), \qquad \lim_{\ell \to \infty} \kappa_{d,\ell}^d\,\mathcal{C}_\ell = 2\,I_4(d).
+\]
+\end{proposition}
+
+\begin{proof}
+By Proposition~\ref{prop:3.1}(2), $g_\ell(\pi - \theta) = (-1)^\ell g_\ell(\theta)$ and $g_\ell'(\pi - \theta) = (-1)^{\ell + 1} g_\ell'(\theta)$, so both $g_\ell(\theta)^4$ and $g_\ell'(\theta)^2$ are invariant under $\theta \mapsto \pi - \theta$. Hence $\int_0^\pi = 2\int_0^{\pi/2}$ for both $\mathcal{V}_\ell$ and $\mathcal{C}_\ell$. Set $\kappa = \kappa_{d,\ell} = \sqrt{\ell(\ell + d - 1)}$ (so $\kappa \ge \ell$) and define the rescaled function $h_\ell(t) = g_\ell(t/\kappa)$ on $[0, \kappa\pi/2]$. Then $h_\ell(0) = 1$, $h_\ell'(0) = 0$, $h_\ell'(t) = g_\ell'(t/\kappa)/\kappa$, and by Proposition~\ref{prop:3.1}(3),
+\[
+  h_\ell''(t) + (d - 1)\frac{\cos(t/\kappa)}{\kappa\sin(t/\kappa)}\,h_\ell'(t) + h_\ell(t) = 0 \qquad (0 < t < \kappa\pi/2).
+\]
+
+Substituting $\theta = t/\kappa$ yields
+\[
+  \frac{\kappa^d}{2}\,\mathcal{V}_\ell = \int_0^{\kappa\pi/2} h_\ell(t)^4\,\bigl(\kappa\sin(t/\kappa)\bigr)^{d-1}\,dt,
+\]
+\[
+  \frac{\kappa^d}{2}\,\mathcal{C}_\ell = \int_0^{\kappa\pi/2} \left(3\,h_\ell(t)^4 - 6\,h_\ell(t)^2 h_\ell'(t)^2 - \frac{3d}{d + 2}\,h_\ell'(t)^4\right)\bigl(\kappa\sin(t/\kappa)\bigr)^{d-1}\,dt.
+\]
+
+We establish two estimates on $h_\ell$:
+
+\emph{Step 1 (Uniform energy and Sonin tail bound).} First, differentiating $E_\ell(t) = h_\ell(t)^2 + h_\ell'(t)^2$ on $(0, \kappa\pi/2]$ gives $E_\ell'(t) = -2(d-1)\frac{\cos(t/\kappa)}{\kappa\sin(t/\kappa)} h_\ell'(t)^2 \le 0$, so $h_\ell(t)^2 + h_\ell'(t)^2 \le E_\ell(0) = 1$ for all $t \in [0, \kappa\pi/2]$. Second, set $\alpha = \frac{d-1}{2} \ge 1$ and $w_\ell(t) = (\kappa\sin(t/\kappa))^\alpha h_\ell(t)$ on $(0, \kappa\pi/2]$. Using the Gegenbauer ODE and $\frac{d}{dt}[\kappa\sin(t/\kappa)] = \cos(t/\kappa)$, $w_\ell$ satisfies the exact Szeg\H{o}--Liouville equation (cf. Szeg\H{o} \cite[Section 4.24]{Szego75})
+\[
+  w_\ell''(t) + Q_\ell(t)\,w_\ell(t) = 0, \qquad Q_\ell(t) = 1 + \frac{\alpha^2}{\kappa^2} - \frac{\alpha(\alpha - 1)}{\kappa^2\sin^2(t/\kappa)}.
+\]
+
+Using Jordan's inequality $\kappa\sin(t/\kappa) \ge \frac{2}{\pi} t$ on $(0, \kappa\pi/2]$, choose $t_1 = \frac{\pi}{2}\sqrt{2\alpha(\alpha - 1)} + 1$, independent of $\ell$. For all $\ell \ge 1$ with $\kappa\pi/2 > t_1$ and all $t \in [t_1, \kappa\pi/2]$, we have $\frac{1}{2} \le Q_\ell(t) \le 1 + \alpha^2$ and $Q_\ell'(t) = \frac{2\alpha(\alpha - 1)\cos(t/\kappa)}{\kappa^3\sin^3(t/\kappa)} \ge 0$. Hence the Lyapunov functional $\mathcal{F}_\ell(t) = w_\ell(t)^2 + w_\ell'(t)^2 / Q_\ell(t)$ is nonincreasing on $[t_1, \kappa\pi/2]$, while at $t = t_1$, since $\kappa\sin(t_1/\kappa) \le t_1$ and $|h_\ell(t_1)|, |h_\ell'(t_1)| \le 1$, we have $\mathcal{F}_\ell(t_1) \le K_d$ for a constant $K_d$ depending only on $d$. Therefore, for all $t \in [t_1, \kappa\pi/2]$,
+\[
+  (\kappa\sin(t/\kappa))^{2\alpha}\,h_\ell(t)^2 = w_\ell(t)^2 \le K_d, \qquad (\kappa\sin(t/\kappa))^\alpha |h_\ell'(t)| \le |w_\ell'(t)| + \frac{\alpha}{t_1\cdot(2/\pi)}|w_\ell(t)| \le K_d',
+\]
+
+and using $\frac{2}{\pi} t \le \kappa\sin(t/\kappa) \le t$ gives a uniform constant $M_d$ (independent of $\ell$ and $Y$) such that for all $t \in [t_1, \kappa\pi/2]$, both $h_\ell(t)^4(\kappa\sin(t/\kappa))^{d-1}$ and $(|3h_\ell^4| + 6h_\ell^2 h_\ell'^2 + \frac{3d}{d+2} h_\ell'^4)(\kappa\sin(t/\kappa))^{d-1}$ are bounded by $M_d\,t^{-(d-1)}$. Since $d - 1 \ge 2$, for any $\varepsilon > 0$ we may fix $R \ge t_1$ so large that both the $h_\ell$-tails on $[R, \kappa\pi/2]$ and the $g_d$-tails on $[R, \infty)$ are strictly less than $\varepsilon / 4$.
+
+\emph{Step 2 (Uniform convergence on $[0, R]$).} For $t \in (0, R]$ and $\kappa > 2R/\pi$, put $\delta_\ell(t) = h_\ell(t) - g_d(t)$. Subtracting the ODEs of $h_\ell$ and $g_d$ yields
+\[
+  \bigl(t^{d-1}\delta_\ell'(t)\bigr)' = -t^{d-1}\delta_\ell(t) + (d - 1)\,t^{d-1}\,r_\ell(t)\,h_\ell'(t), \qquad r_\ell(t) = \frac{1}{t} - \frac{\cos(t/\kappa)}{\kappa\sin(t/\kappa)}.
+\]
+
+By elementary Taylor bounds for $\sin u$ and $\cos u$ on $(0, \pi/4]$, $0 \le r_\ell(t) \le C\,t/\kappa^2$ on $(0, R]$ for an absolute constant $C$ (and $|h_\ell'(t)| \le 1$). Integrating from $0$ to $t$ (using $\delta_\ell(0) = \delta_\ell'(0) = 0$) and dividing by $t^{d-1} > 0$ gives
+\[
+  |\delta_\ell'(t)| \le \frac{1}{t^{d-1}}\int_0^t s^{d-1}|\delta_\ell(s)|\,ds + \frac{C(d - 1) R^2}{\kappa^2} \le \int_0^t |\delta_\ell(s)|\,ds + \frac{C(d - 1) R^2}{\kappa^2}.
+\]
+
+Setting $\Psi_\ell(t) = \sup_{0 \le s \le t}(|\delta_\ell(s)| + |\delta_\ell'(s)|)$, integrating $\delta_\ell(t) = \int_0^t \delta_\ell'(s)\,ds$ gives $|\delta_\ell(t)| + |\delta_\ell'(t)| \le 2\int_0^t \Psi_\ell(s)\,ds + C_1(d, R)/\kappa^2$, and Gr\"onwall's inequality implies
+\[
+  \sup_{0 \le t \le R}\bigl(|h_\ell(t) - g_d(t)| + |h_\ell'(t) - g_d'(t)|\bigr) \le \frac{C_1(d, R)}{\kappa^2}\,e^{2R} \longrightarrow 0 \qquad (\ell \to \infty).
+\]
+
+Since $(\kappa\sin(t/\kappa))^{d-1} \to t^{d-1}$ uniformly on $[0, R]$ and $|h_\ell|, |h_\ell'|, |g_d|, |g_d'| \le 1$, the integrals on $[0, R]$ converge to the corresponding $g_d$-integrals on $[0, R]$ uniformly in $Y$. Combining with Step 1 yields $|\frac{\kappa^d}{2}\mathcal{V}_\ell - I_{g^4}(d)| < \varepsilon/2$ and $|\frac{\kappa^d}{2}\mathcal{C}_\ell - I_4(d)| < \varepsilon/2$ for all sufficiently large $\ell$.
+\end{proof}
+
+---
+
+\section{\texorpdfstring{Exact Closed-Form Evaluation of the Fourth-Moment Bessel Integrals and Proof of Theorem~\ref{thm:1.1}}{Exact Closed-Form Evaluation of the Fourth-Moment Bessel Integrals and Proof of Theorem 1.1}}\label{sec:6}
+
+
+The heart of the explicit constant $c_*(d)$ --- and of ruling out fourth-chaos cancellation in every dimension $d \ge 3$ --- is the exact evaluation of $I_{g^4}(d)$, $I_{g^2 g'^2}(d)$, $I_{g'^4}(d)$, and hence $I_4(d)$.
+
+\begin{theorem}[Exact closed forms of $I_{g^4}(d)$, $I_{g^2 g'^2}(d)$, $I_{g'^4}(d)$, and $I_4(d)$]\label{thm:6.1}
+For every integer $d \ge 3$,
+\[
+  I_{g^4}(d) = (2\pi)^d\,\frac{\omega_{d-2}^2}{\omega_{d-1}^4}\,2^{d-3}\,\frac{\Gamma\negthinspace \left(\frac{d}{2} - 1\right)\Gamma(d - 2)}{\Gamma\negthinspace \left(\frac{3d - 6}{2}\right)} > 0,
+\]
+\[
+  I_{g^2 g'^2}(d) = \frac{1}{3}\,I_{g^4}(d), \qquad I_{g'^4}(d) = \frac{d + 4}{3(3d - 4)}\,I_{g^4}(d),
+\]
+
+and consequently
+\[
+  I_4(d) = \frac{2(d^2 - d - 4)}{(d + 2)(3d - 4)}\,I_{g^4}(d) > 0.
+\]
+\end{theorem}
+
+We build the proof of Theorem~\ref{thm:6.1} from three clean ingredients: Sonin integration by parts (for $I_{g^2 g'^2}$), real cosine Plancherel on $E_d$, and the Stiefel-manifold chord-length disintegration of $\mathbb{S}^{d-1} \times \mathbb{S}^{d-1}$ (for $I_{g^4}$ and $I_{g'^4}$).
+
+\subsection{\texorpdfstring{Universal Sonin identity for $I_{g^2 g'^2}(d)$}{Universal Sonin identity for fourth-moment Bessel integrals}}\label{subsec:6.1}
+
+
+\begin{lemma}\label{lem:6.2}
+For every $d \ge 3$, $I_{g^2 g'^2}(d) = \frac{1}{3}\,I_{g^4}(d)$.
+\end{lemma}
+
+\begin{proof}
+Consider $F(t) = t^{d-1} g_d(t)^3 g_d'(t)$ on $(0, \infty)$. Differentiating using Lemma~\ref{lem:5.1}(1) in the divergence form $(t^{d-1} g_d'(t))' = -t^{d-1} g_d(t)$ yields
+\[
+  F'(t) = g_d(t)^3\,\bigl(t^{d-1} g_d'(t)\bigr)' + 3\,t^{d-1} g_d(t)^2 g_d'(t)^2 = -t^{d-1} g_d(t)^4 + 3\,t^{d-1} g_d(t)^2 g_d'(t)^2.
+\]
+
+Integrating over $[\delta, R]$ gives $\int_\delta^R (3 g_d^2 g_d'^2 - g_d^4) t^{d-1}\,dt = F(R) - F(\delta)$. As $\delta \downarrow 0$, $F(\delta) \to 0$ since $d - 1 \ge 2$ and $g_d, g_d'$ are bounded; as $R \to \infty$, Lemma~\ref{lem:5.1}(3) gives $|F(R)| \le C_d^4\,R^{d-1}(1 + R)^{-2(d-1)} \le C_d^4\,R^{-(d-1)} \to 0$. Hence $3 I_{g^2 g'^2}(d) - I_{g^4}(d) = 0$.
+\end{proof}
+
+\subsection{\texorpdfstring{Real cosine Plancherel and Stiefel self-convolution on $\mathbb{S}^{d-1}$}{Real cosine Plancherel and Stiefel self-convolution on the sphere}}\label{subsec:6.2}
+
+
+\begin{lemma}[Real cosine Plancherel]\label{lem:6.3}
+Let $d \ge 3$, and let $f : E_d \to \mathbb{R}$ be Borel measurable, even ($f(-\xi) = f(\xi)$), supported in the ball $\{\|\xi\| < 2\}$, and satisfy $|f(\xi)| \le C/\|\xi\|$ for all $\xi \neq 0$. Then $f \in L^1(E_d) \cap L^2(E_d)$ and
+\[
+  \int_{E_d} \left(\int_{E_d} f(\xi)\cos\langle x, \xi \rangle\,d\xi\right)^{\negthinspace 2} dx = (2\pi)^d \int_{E_d} f(\xi)^2\,d\xi.
+\]
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:2.2}(1), $\int_{\|\xi\| < 2} \|\xi\|^{-2}\,d\xi = \omega_{d-1}\int_0^2 r^{d-3}\,dr < \infty$ because $d \ge 3$, so $f \in L^2(E_d)$; compact support gives $f \in L^1(E_d)$ as well. Under the unitary Fourier transform $\widehat{h}(y) = \int_{E_d} e^{-2\pi i\langle y, \xi \rangle} h(\xi)\,d\xi$ on $L^2(E_d)$, Plancherel's theorem gives $\|\widehat{f}\|_{L^2(E_d)}^2 = \|f\|_{L^2(E_d)}^2$ (verified on $L^1 \cap L^2$ via Fubini against Schwartz test functions). Because $f$ is real and even, $\sin(2\pi\langle y, \xi \rangle) f(\xi)$ is odd and integrates to zero, so $\widehat{f}(y) = \int_{E_d} f(\xi)\cos(2\pi\langle y, \xi \rangle)\,d\xi \in \mathbb{R}$. Substituting $x = 2\pi y$ (with $dx = (2\pi)^d\,dy$) yields the identity.
+\end{proof}
+
+\begin{lemma}[Stiefel chord-length disintegration on $\mathbb{S}^m \times \mathbb{S}^m$]\label{lem:6.4}
+Let $m \ge 2$, let $a : E_{m+1} \to \mathbb{R}$ be continuous, and let $x \in E_{m+1}$. Then
+\[
+  \iint_{\mathbb{S}^m \times \mathbb{S}^m} a(u)\,a(v)\cos\langle x, u - v \rangle\,d\mathcal{H}^m(u)\,d\mathcal{H}^m(v)
+\]
+\[
+  = \omega_m\,\omega_{m-1}\int_0^2 r^{m-1}\negthinspace \left(1 - \frac{r^2}{4}\right)^{\negthinspace (m-2)/2} \left(\int_{V_2(E_{m+1})} a(u_r(p))\,a(v_r(p))\cos\bigl(r\langle x, p_2 \rangle\bigr)\,d\sigma_m(p)\right) dr,
+\]
+
+where for $p = (p_1, p_2) \in V_2(E_{m+1})$ we write $u_r(p) = \sqrt{1 - r^2/4}\,p_1 + \frac{r}{2}\,p_2$ and $v_r(p) = \sqrt{1 - r^2/4}\,p_1 - \frac{r}{2}\,p_2$.
+\end{lemma}
+
+\begin{proof}
+Set $K(u, v) = a(u)\,a(v)\cos\langle x, u - v \rangle$. For each $u \in \mathbb{S}^m$, pick $Q_u \in O(m+1)$ with $Q_u e_0 = u$ (measurably in $u$), apply Lemma~\ref{lem:2.2}(2) in $v = Q_u(\cos\varphi\,e_0 + \sin\varphi\,(0, w))$, replace $w$ by $-w$ on $\mathbb{S}^{m-1}$, and exchange the $\varphi$ and $w$ integrals:
+\[
+  \int_{\mathbb{S}^m} K(u, v)\,d\mathcal{H}^m(v) = \int_{\mathbb{S}^{m-1}} \left(\int_0^\pi \sin^{m-1}\varphi\,K\bigl(u,\,\cos\varphi\,u - \sin\varphi\,Q_u(0, w)\bigr)\,d\varphi\right) d\mathcal{H}^{m-1}(w).
+\]
+
+Integrating over $u \in \mathbb{S}^m$ and applying Lemma~\ref{lem:2.4}(1) and Fubini gives
+\[
+  \iint_{\mathbb{S}^m \times \mathbb{S}^m} K\,d\mathcal{H}^m\,d\mathcal{H}^m = \omega_m\,\omega_{m-1}\int_0^\pi \sin^{m-1}\varphi \left(\int_{V_2(E_{m+1})} K\bigl(p_1,\,\cos\varphi\,p_1 - \sin\varphi\,p_2\bigr)\,d\sigma_m(p)\right) d\varphi.
+\]
+
+Now apply Lemma~\ref{lem:2.4}(2) to replace $p$ by $\mathcal{R}_{\varphi/2}(p) = (\cos\frac{\varphi}{2}\,p_1 + \sin\frac{\varphi}{2}\,p_2,\ -\sin\frac{\varphi}{2}\,p_1 + \cos\frac{\varphi}{2}\,p_2)$ in the inner integral. By angle subtraction, the first argument becomes $\cos\frac{\varphi}{2}\,p_1 + \sin\frac{\varphi}{2}\,p_2$, the second argument becomes $\cos\frac{\varphi}{2}\,p_1 - \sin\frac{\varphi}{2}\,p_2$, and their difference is $2\sin\frac{\varphi}{2}\,p_2$. Finally substitute $r = 2\sin(\varphi/2) \in (0, 2)$, for which $dr = \cos(\varphi/2)\,d\varphi$, $\cos(\varphi/2) = \sqrt{1 - r^2/4}$, and $\sin^{m-1}\varphi\,d\varphi = r^{m-1}(\cos\frac{\varphi}{2})^{m-2}\,dr = r^{m-1}(1 - r^2/4)^{(m-2)/2}\,dr$.
+\end{proof}
+
+\subsection{\texorpdfstring{Proof of Theorem~\ref{thm:6.1}}{Proof of Theorem 6.1}}\label{subsec:6.3}
+
+
+\begin{proof}[Proof of Theorem~\ref{thm:6.1}]
+Fix $d \ge 3$ and set $m = d - 1 \ge 2$, so $E_{m+1} = E_d$ and $\mathbb{S}^m = \mathbb{S}^{d-1}$. Define the two kernels $\nu_0, \nu_1 : E_d \to \mathbb{R}$ supported on $\{0 < \|\xi\| < 2\}$ by
+\[
+  \nu_0(\xi) = \frac{\omega_{d-2}}{\omega_{d-1}^2}\,\|\xi\|^{-1}\negthinspace \left(1 - \frac{\|\xi\|^2}{4}\right)^{\negthinspace (d-3)/2}\mathbf{1}_{\{0 < \|\xi\| < 2\}},
+\]
+\[
+  M(\xi) = \frac{1 - \|\xi\|^2/4}{d - 1}\negthinspace \left(1 - \frac{\xi_0^2}{\|\xi\|^2}\right) - \frac{\|\xi\|^2}{4}\,\frac{\xi_0^2}{\|\xi\|^2}, \qquad \nu_1(\xi) = \nu_0(\xi)\,M(\xi).
+\]
+
+Since $d - 3 \ge 0$, we have $0 \le (1 - \|\xi\|^2/4)^{(d-3)/2} \le 1$ and $|M(\xi)| \le 1$ for $0 < \|\xi\| < 2$, so both $\nu_0$ and $\nu_1$ satisfy all hypotheses of Lemma~\ref{lem:6.3} with $C = \omega_{d-2}/\omega_{d-1}^2$.
+
+\emph{Step 1 (Cosine transforms of $\nu_0$ and $\nu_1$).} We show that for every $x \in E_d$,
+\[
+  \int_{E_d} \nu_0(\xi)\cos\langle x, \xi \rangle\,d\xi = g_d(\|x\|)^2,
+\]
+
+and for every $x \in E_d \setminus \{0\}$,
+\[
+  \int_{E_d} \nu_1(\xi)\cos\langle x, \xi \rangle\,d\xi = \left(\frac{x_0}{\|x\|}\right)^{\negthinspace 2} g_d'(\|x\|)^2.
+\]
+
+First take $a(u) \equiv 1$ in Lemma~\ref{lem:6.4}. On the left-hand side, $\cos\langle x, u - v \rangle = \cos\langle x, u \rangle\cos\langle x, v \rangle + \sin\langle x, u \rangle\sin\langle x, v \rangle$; the sine integral vanishes by $u \mapsto -u$ oddness, while Lemma~\ref{lem:5.1}(2) evaluates the cosine integral as $\omega_{d-1} g_d(\|x\|)$, so the left-hand side equals $\omega_{d-1}^2 g_d(\|x\|)^2$. On the right-hand side, the marginal of $p_2$ under $\sigma_{d-1}$ is $\omega_{d-1}^{-1}\mathcal{H}^{d-1}|_{\mathbb{S}^{d-1}}$ (using $\mathcal{R}_{\pi/2}$-invariance and Lemma~\ref{lem:2.4}(1)), so dividing by $\omega_{d-1}^2$ gives
+\[
+  g_d(\|x\|)^2 = \frac{\omega_{d-2}}{\omega_{d-1}^2}\int_0^2 r^{d-2}\negthinspace \left(1 - \frac{r^2}{4}\right)^{\negthinspace (d-3)/2}\left(\int_{\mathbb{S}^{d-1}} \cos\langle x, r w \rangle\,d\mathcal{H}^{d-1}(w)\right) dr = \int_{E_d} \nu_0(\xi)\cos\langle x, \xi \rangle\,d\xi,
+\]
+
+where the last equality is Lemma~\ref{lem:2.2}(1) since $r^{d-2} = r^{d-1}\cdot r^{-1}$.
+
+Next take $a(u) = u_0$ in Lemma~\ref{lem:6.4} for $x \neq 0$. Expanding $\cos\langle x, u - v \rangle$ again, $u \mapsto u_0\cos\langle x, u \rangle$ is odd and vanishes, while differentiating $\int_{\mathbb{S}^{d-1}} \cos\langle x, u \rangle\,d\mathcal{H}^{d-1}(u) = \omega_{d-1} g_d(\|x\|)$ with respect to $x_0$ gives $-\int_{\mathbb{S}^{d-1}} u_0\sin\langle x, u \rangle\,d\mathcal{H}^{d-1}(u) = \omega_{d-1} g_d'(\|x\|)\,\frac{x_0}{\|x\|}$. Thus the left-hand side of Lemma~\ref{lem:6.4} equals $\omega_{d-1}^2 (x_0 / \|x\|)^2 g_d'(\|x\|)^2$. On the right-hand side, for each $p = (p_1, p_2) \in V_2(E_d)$,
+\[
+  a(u_r(p))\,a(v_r(p)) = \left(1 - \frac{r^2}{4}\right)(p_1)_0^2 - \frac{r^2}{4}\,(p_2)_0^2.
+\]
+
+Swapping $p_1$ and $p_2$ via Lemma~\ref{lem:2.4}(2) and disintegrating by Lemma~\ref{lem:2.4}(1) with $w = p_2 \in \mathbb{S}^{d-1}$ fixed and $p_1 = Q_w(0, \eta)$ uniform over $\eta \in \mathbb{S}^{d-2}$: writing the orthogonal projection of $e_0$ onto $w^\perp$ as $e_0 - w_0 w$ (which has squared norm $1 - w_0^2$), the second-moment identity on $\mathbb{S}^{d-2}$ yields
+\[
+  \frac{1}{\omega_{d-2}}\int_{\mathbb{S}^{d-2}} \bigl(Q_w(0, \eta)_0\bigr)^2\,d\mathcal{H}^{d-2}(\eta) = \frac{1 - w_0^2}{d - 1}.
+\]
+
+Hence the fiber average of $a(u_r(p)) a(v_r(p))$ given $p_2 = w$ is precisely $M(rw)$. Dividing by $\omega_{d-1}^2$ and reassembling in polar coordinates (Lemma~\ref{lem:2.2}(1)) yields $\int_{E_d} \nu_1(\xi)\cos\langle x, \xi \rangle\,d\xi = (x_0/\|x\|)^2 g_d'(\|x\|)^2$.
+
+\emph{Step 2 (Plancherel and closed form of $I_{g^4}(d)$).} Applying Lemma~\ref{lem:6.3} to $\nu_0$ and converting both sides to polar coordinates via Lemma~\ref{lem:2.2}(1), we obtain
+\[
+  \omega_{d-1}\,I_{g^4}(d) = \int_{E_d} g_d(\|x\|)^4\,dx = (2\pi)^d \int_{E_d} \nu_0(\xi)^2\,d\xi = (2\pi)^d\,\frac{\omega_{d-2}^2}{\omega_{d-1}^4}\,\omega_{d-1}\int_0^2 r^{d-3}\negthinspace \left(1 - \frac{r^2}{4}\right)^{\negthinspace d-3} dr.
+\]
+
+Canceling $\omega_{d-1} > 0$ and substituting $r = 2\sqrt{s}$ for $s \in (0, 1)$ (so $dr = s^{-1/2}\,ds$ and $s^{-1/2}(2\sqrt{s})^{d-3} = 2^{d-3} s^{d/2 - 2}$) evaluates the radial integral as the Euler Beta integral
+\[
+  \int_0^2 r^{d-3}\negthinspace \left(1 - \frac{r^2}{4}\right)^{\negthinspace d-3} dr = 2^{d-3}\int_0^1 s^{d/2 - 2}(1 - s)^{d - 3}\,ds = 2^{d-3}\,\frac{\Gamma\negthinspace \left(\frac{d}{2} - 1\right)\Gamma(d - 2)}{\Gamma\negthinspace \left(\frac{3d - 6}{2}\right)},
+\]
+
+valid because $\frac{d}{2} - 1 \ge \frac{1}{2} > 0$ and $d - 2 \ge 1 > 0$. This proves both the closed form of $I_{g^4}(d)$ and $I_{g^4}(d) > 0$.
+
+\emph{Step 3 (Plancherel and exact Beta cancellation for $I_{g'^4}(d)$).} Applying Lemma~\ref{lem:6.3} to $\nu_1$ (noting $\{0\}$ has Lebesgue measure zero) and passing to polar coordinates on the left-hand side, where $\int_{\mathbb{S}^{d-1}} w_0^4\,d\mathcal{H}^{d-1}(w) = \frac{3}{d(d+2)}\,\omega_{d-1}$, gives
+\[
+  \frac{3}{d(d + 2)}\,\omega_{d-1}\,I_{g'^4}(d) = \int_{E_d} \left(\frac{x_0}{\|x\|}\right)^{\negthinspace 4} g_d'(\|x\|)^4\,dx = (2\pi)^d \int_{E_d} \nu_1(\xi)^2\,d\xi.
+\]
+
+On the right-hand side, for $\xi = rw$ ($0 < r < 2$, $w \in \mathbb{S}^{d-1}$) with $s = r^2/4 \in (0, 1)$, we have
+\[
+  M(rw) = \frac{1 - s}{d - 1}(1 - w_0^2) - s\,w_0^2 = \frac{1 - s}{d - 1} - \frac{1 + (d - 2)s}{d - 1}\,w_0^2.
+\]
+
+Squaring and averaging over $w \in \mathbb{S}^{d-1}$ using $\frac{1}{\omega_{d-1}}\int w_0^2 = \frac{1}{d}$ and $\frac{1}{\omega_{d-1}}\int w_0^4 = \frac{3}{d(d+2)}$ gives
+\[
+  P_d(s) = \frac{1}{\omega_{d-1}}\int_{\mathbb{S}^{d-1}} M(rw)^2\,d\mathcal{H}^{d-1}(w) = \frac{(d + 1)(1 - s)^2 - 2(d - 1)s(1 - s) + 3(d - 1)s^2}{d(d + 2)(d - 1)},
+\]
+
+since $\frac{1}{(d-1)^2}\bigl(1 - \frac{2}{d} + \frac{3}{d(d+2)}\bigr) = \frac{d^2 - 1}{(d-1)^2 d(d+2)} = \frac{d+1}{d(d+2)(d-1)}$ and $\frac{2}{d-1}\bigl(\frac{1}{d} - \frac{3}{d(d+2)}\bigr) = \frac{2}{d(d+2)} = \frac{2(d-1)}{d(d+2)(d-1)}$. Set $a = \frac{d}{2} - 1 > 0$, $b = d - 2 > 0$, and $B_0 = \mathrm{B}(a, b) = \Gamma(a)\Gamma(b)/\Gamma(a + b)$ with $a + b = \frac{3d}{2} - 3$. By the functional equation $\Gamma(z + 1) = z\,\Gamma(z)$,
+\[
+  \mathrm{B}(a, b + 2) = \frac{b(b + 1)}{(a + b)(a + b + 1)}\,B_0, \qquad \mathrm{B}(a + 1, b + 1) = \frac{ab}{(a + b)(a + b + 1)}\,B_0,
+\]
+\[
+  \mathrm{B}(a + 2, b) = \frac{a(a + 1)}{(a + b)(a + b + 1)}\,B_0.
+\]
+
+Substituting $a = \frac{d-2}{2}$, $b = d - 2$, $b + 1 = d - 1$, $a + 1 = \frac{d}{2}$, $a + b = \frac{3(d-2)}{2}$, and $a + b + 1 = \frac{3d - 4}{2}$, we compute
+\[
+  \int_0^1 s^{a-1}(1 - s)^{b-1} P_d(s)\,ds
+\]
+\[
+  = \frac{(d+1)(d-2)(d-1) - 2(d-1)\frac{d-2}{2}(d-2) + 3(d-1)\frac{d-2}{2}\frac{d}{2}}{d(d+2)(d-1)\cdot\frac{3(d-2)}{2}\cdot\frac{3d-4}{2}}\,B_0
+\]
+\[
+  = \frac{(d-1)(d-2)\bigl[(d + 1) - (d - 2) + \frac{3}{4}d\bigr]}{\frac{3}{4}\,d(d+2)(d-1)(d-2)(3d-4)}\,B_0 = \frac{d + 4}{d(d + 2)(3d - 4)}\,B_0,
+\]
+
+since $(d + 1) - (d - 2) + \frac{3}{4}d = 3 + \frac{3}{4}d = \frac{3}{4}(d + 4)$ and the common factor $\frac{3}{4}(d - 1)(d - 2)$ is nonzero for $d \ge 3$. Multiplying by $(2\pi)^d \frac{\omega_{d-2}^2}{\omega_{d-1}^4}\omega_{d-1}\,2^{d-3}$ recognizes the factor $B_0$ as giving $\omega_{d-1} I_{g^4}(d)$, so
+\[
+  \frac{3}{d(d + 2)}\,\omega_{d-1}\,I_{g'^4}(d) = \frac{d + 4}{d(d + 2)(3d - 4)}\,\omega_{d-1}\,I_{g^4}(d),
+\]
+
+and canceling $\frac{\omega_{d-1}}{d(d+2)} > 0$ yields $I_{g'^4}(d) = \frac{d + 4}{3(3d - 4)}\,I_{g^4}(d)$.
+
+\emph{Step 4 (Evaluation of $I_4(d)$).} By linearity of the integral, Lemma~\ref{lem:6.2}, and Step 3,
+\[
+  I_4(d) = 3\,I_{g^4}(d) - 6\,I_{g^2 g'^2}(d) - \frac{3d}{d + 2}\,I_{g'^4}(d) = \left(3 - 2 - \frac{d(d + 4)}{(d + 2)(3d - 4)}\right) I_{g^4}(d)
+\]
+\[
+  = \frac{(3d^2 + 2d - 8) - (d^2 + 4d)}{(d + 2)(3d - 4)}\,I_{g^4}(d) = \frac{2(d^2 - d - 4)}{(d + 2)(3d - 4)}\,I_{g^4}(d).
+\]
+
+For every $d \ge 3$, $d^2 - d - 4 = d(d - 1) - 4 \ge 6 - 4 = 2 > 0$, $3d - 4 \ge 5 > 0$, and $I_{g^4}(d) > 0$, so $I_4(d) > 0$.
+\end{proof}
+
+\subsection{\texorpdfstring{Algebraic reduction of $c_*(d)$ and proof of Theorem~\ref{thm:1.1}}{Algebraic reduction of c*(d) and proof of Theorem 1.1}}\label{subsec:6.4}
+
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.1} and Corollary~\ref{cor:1.2}]
+Fix an integer $d \ge 3$. We first verify the algebraic identity
+\[
+  \frac{\omega_{d-1}^3\,I_4(d)^2}{12\,d\,\omega_d\,I_{g^4}(d)} = c_*(d).
+\]
+
+Using Theorem~\ref{thm:6.1}, write $I_4(d)^2 / I_{g^4}(d) = \frac{4(d^2 - d - 4)^2}{(d+2)^2(3d-4)^2}\,I_{g^4}(d)$ and substitute the closed form of $I_{g^4}(d)$:
+\[
+  \frac{\omega_{d-1}^3\,I_4(d)^2}{12\,d\,\omega_d\,I_{g^4}(d)} = \frac{4(d^2 - d - 4)^2}{12\,d\,(d + 2)^2(3d - 4)^2}\cdot(2\pi)^d\cdot 2^{d-3}\cdot\frac{\omega_{d-2}^2}{\omega_{d-1}\,\omega_d}\cdot\frac{\Gamma\negthinspace \left(\frac{d}{2} - 1\right)\Gamma(d - 2)}{\Gamma\negthinspace \left(\frac{3d - 6}{2}\right)}.
+\]
+
+Substituting $\omega_{d-2} = \frac{2\pi^{(d-1)/2}}{\Gamma((d-1)/2)}$, $\omega_{d-1} = \frac{2\pi^{d/2}}{\Gamma(d/2)}$, and $\omega_d = \frac{2\pi^{(d+1)/2}}{\Gamma((d+1)/2)}$ gives
+\[
+  \frac{\omega_{d-2}^2}{\omega_{d-1}\,\omega_d} = \frac{4\pi^{d-1}}{\Gamma\negthinspace \left(\frac{d-1}{2}\right)^2}\cdot\frac{\Gamma\negthinspace \left(\frac{d}{2}\right)\Gamma\negthinspace \left(\frac{d+1}{2}\right)}{4\pi^{d + 1/2}} = \frac{\Gamma\negthinspace \left(\frac{d}{2}\right)\Gamma\negthinspace \left(\frac{d+1}{2}\right)}{\pi^{3/2}\,\Gamma\negthinspace \left(\frac{d-1}{2}\right)^2}.
+\]
+
+By Legendre's duplication formula $\Gamma(z)\Gamma(z + \frac{1}{2}) = 2^{1 - 2z}\sqrt{\pi}\,\Gamma(2z)$ at $z = \frac{d}{2}$, we have $\Gamma(\frac{d}{2})\Gamma(\frac{d+1}{2}) = 2^{1-d}\sqrt{\pi}\,\Gamma(d)$, so
+\[
+  \frac{\omega_{d-2}^2}{\omega_{d-1}\,\omega_d} = \frac{2^{1-d}\,\Gamma(d)}{\pi\,\Gamma\negthinspace \left(\frac{d-1}{2}\right)^2}.
+\]
+
+Collecting the powers of $2$ and $\pi$ yields $\frac{4}{12}\cdot 2^d \cdot 2^{d-3} \cdot 2^{1-d} = \frac{1}{3}\cdot 2^{d-2}$ and $\pi^d \cdot \pi^{-1} = \pi^{d-1}$, giving $c_*(d)$ identically. Since every Gamma factor is strictly positive for $d \ge 3$ and $(d^2 - d - 4)^2 \ge 4 > 0$, we have $c_*(d) > 0$. Evaluating at $d = 3$ (using $\Gamma(3) = 2$, $\Gamma(1) = 1$, $\Gamma(\frac{1}{2}) = \sqrt{\pi}$, $\Gamma(\frac{3}{2}) = \frac{1}{2}\sqrt{\pi}$, and $3^2 - 3 - 4 = 2$) gives
+\[
+  c_*(3) = \frac{2 \cdot \pi^2 \cdot 4 \cdot 2 \cdot 1 \cdot \sqrt{\pi}}{3 \cdot 3 \cdot 25 \cdot 25 \cdot 1 \cdot \frac{1}{2}\sqrt{\pi}} = \frac{32\,\pi^2}{5625},
+\]
+
+and evaluating at $d = 4$ (using $\Gamma(4) = 6$, $\Gamma(2) = 1$, $\Gamma(1) = 1$, $\Gamma(\frac{3}{2})^2 = \frac{\pi}{4}$, $\Gamma(3) = 2$, and $4^2 - 4 - 4 = 8$) gives
+\[
+  c_*(4) = \frac{4 \cdot \pi^3 \cdot 64 \cdot 6 \cdot 1 \cdot 1}{3 \cdot 4 \cdot 36 \cdot 64 \cdot \frac{\pi}{4} \cdot 2} = \frac{\pi^2}{9}.
+\]
+
+Now rewrite the finite-$\ell$ lower bound of Theorem~\ref{thm:4.3} in terms of the rescaled quantities $A_\ell = \kappa_{d,\ell}^d\,\mathcal{C}_\ell$ and $B_\ell = \kappa_{d,\ell}^d\,\mathcal{V}_\ell$: using $\lambda_{d,\ell} = \kappa_{d,\ell}^2 / d$,
+\[
+  \ell^{d-2}\,\mathrm{Var}_{\gamma_n}(\mathcal{L}_{\ell;d-1}) \ge \ell^{d-2}\,\frac{\mathbb{E}[\mathcal{L}_{\ell;d-1}\,\mathcal{S}_\ell]^2}{\mathbb{E}[\mathcal{S}_\ell^2]} = \left(\frac{\ell}{\kappa_{d,\ell}}\right)^{\negthinspace d-2}\,\frac{\omega_{d-1}^3\,A_\ell^2}{24\,d\,\omega_d\,B_\ell}.
+\]
+
+As $\ell \to \infty$, Proposition~\ref{prop:5.2} gives $A_\ell \to 2\,I_4(d) > 0$ and $B_\ell \to 2\,I_{g^4}(d) > 0$ uniformly over all orthonormal bases $Y$ of $\mathcal{E}_{\ell;d}$, while $\ell / \kappa_{d,\ell} = (1 + (d - 1)/\ell)^{-1/2} \to 1$. Hence the right-hand side converges uniformly in $Y$ to
+\[
+  1 \cdot \frac{\omega_{d-1}^3\,\bigl(2\,I_4(d)\bigr)^2}{24\,d\,\omega_d\,\bigl(2\,I_{g^4}(d)\bigr)} = \frac{\omega_{d-1}^3\,I_4(d)^2}{12\,d\,\omega_d\,I_{g^4}(d)} = c_*(d).
+\]
+
+In particular, for any $0 < c < c_*(d)$, choosing $\eta = c_*(d) - c > 0$ produces an integer $L_0 = L_0(d, c) \ge 1$ such that $\mathrm{Var}_{\gamma_n}(\mathcal{L}_{\ell;d-1}) \ge c\,\ell^{-(d-2)}$ for all $\ell \ge L_0$ and every orthonormal basis $Y$ of $\mathcal{E}_{\ell;d}$. Taking $c = \frac{1}{2} c_*(d)$ yields Corollary~\ref{cor:1.2}, and multiplying by $\bigl(2^{d-1}\Gamma(\frac{d+1}{2})/\pi^{(d-1)/2}\bigr)^2 > 0$ gives the equivalent statement for unnormalized Hausdorff measure $\mu_H^{d-1}$ (which is invariant under replacing $c$ by any positive constant).
+\end{proof}
+
+\begin{remark}[Sign transition at $d_* = \frac{1 + \sqrt{17}}{2}$ and Wigman's $\frac{1}{32}$ constant as $d \to 2^+$]\label{rem:6.5}
+Viewed as a function of a real dimension parameter $d > 2$, the weighted fourth-chaos Bessel ratio
+\[
+  \frac{I_4(d)}{I_{g^4}(d)} = \frac{2(d^2 - d - 4)}{(d + 2)(3d - 4)}
+\]
+
+increases strictly from $-\frac{1}{2}$ at $d = 2$ to $\frac{2}{3}$ as $d \to \infty$, crossing zero at $d_* = \frac{1 + \sqrt{17}}{2} \approx 2.56155$. Thus for every integer $d \ge 3$ the nodal volume is positively correlated with the sample trispectrum $\mathcal{S}_\ell$ (as the positive $3 g_d^4$ contribution outweighs the two gradient terms $-6 g_d^2 g_d'^2 - \frac{3d}{d+2} g_d'^4$), whereas at $d = 2$ one has $I_{g^2 g'^2}/I_{g^4} \to \frac{1}{3}$ and $I_{g'^4}/I_{g^4} \to \frac{6}{6} = 1$, producing the negative ratio $3 - 2 - \frac{3}{2} = -\frac{1}{2}$ consistent with the negative fourth-chaos coefficient of the nodal length on $\mathbb{S}^2$ \cite{MRW20}. Furthermore, as $d = 2 + \delta \downarrow 2$, the relation $z\,\Gamma(z) = \Gamma(z + 1) \to 1$ gives
+\[
+  \frac{\Gamma(\delta)\,\Gamma(\delta/2)}{\Gamma(3\delta/2)} = \frac{\frac{3}{2}}{\delta}\,\frac{\Gamma(1 + \delta)\,\Gamma(1 + \delta/2)}{\frac{1}{2}\,\Gamma(1 + 3\delta/2)} \sim \frac{3}{\delta},
+\]
+
+\emph{so that}
+\[
+  \lim_{d \to 2^+} (d - 2)\,c_*(d) = \frac{2^0 \cdot \pi^1 \cdot (-2)^2 \cdot \Gamma(2) \cdot 3}{3 \cdot 2 \cdot 4^2 \cdot 2^2 \cdot \Gamma(1/2)^2} = \frac{12\,\pi}{384\,\pi} = \frac{1}{32}.
+\]
+
+This reflects the common asymptotic tail $t^{d-1} J_{(d-2)/2}(t)^4 \sim \frac{4}{\pi^2} t^{d-3}\cos^4(t - \frac{(d-1)\pi}{4})$ with average $\frac{3}{2\pi^2} t^{d-3}$, whose integral $\int_1^\ell t^{d-3}\,dt = (\ell^{d-2} - 1)/(d - 2)$ yields the pole $(d - 2)^{-1}$ when $\ell \to \infty$ is taken before $d \to 2^+$ and yields $\log\ell$ at $d = 2$, recovering Wigman's exact asymptotic $\mathrm{Var}(\mathcal{L}_{\ell;1}) = \frac{1}{32}\log\ell + o(\log\ell)$ \cite{Wigman10} (and confirming that on $\mathbb{S}^2$ the sample trispectrum captures the entire leading variance, whereas on $\mathbb{S}^d$ for $d \ge 3$ it provides a strict positive lower bound to which the gradient fourth-chaos components and higher even chaoses $2q \ge 6$ add nonnegative orthogonal contributions).
+\end{remark}
+
+\begin{remark}[High-dimensional growth of $c_*(d)$]\label{rem:6.6}
+For fixed $d \ge 3$, as $d \to \infty$ Stirling's formula applied to $c_*(d)$ shows rapid exponential-type growth in $d$ (already visible in Table~\ref{tab:cstar}, from $c_*(3) \approx 0.0561$ to $c_*(8) \approx 1478.88$), driven by the surface-area prefactor $\omega_d \asymp (2\pi e / d)^{d/2}$ together with the scaling of $I_{g^4}(d)$.
+
+---
+\end{remark}
+
+\section{Concluding Remarks and Open Problems}\label{sec:7}
+
+
+Together with Theorem 3.6 of Marinucci, Rossi, and Todino \cite{MRT23}, Theorem~\ref{thm:1.1} completes the determination of the asymptotic variance order $\mathrm{Var}(\mathcal{L}_{\ell;d-1}) = \Theta_d(\ell^{-(d-2)})$ for the nodal volume of random hyperspherical harmonics across all dimensions $d \ge 3$, leaving $\mathbb{S}^2$ (where $\mathrm{Var}(\mathcal{L}_{\ell;1}) \sim \frac{1}{32}\log\ell$) and $\mathbb{S}^d$ ($d \ge 3$) with a fully sharp variance-rate hierarchy across every dimension $d \ge 2$. Two natural problems posed in \cite{MRT23} remain open for $d \ge 3$:
+\begin{enumerate}
+\item \textbf{Exact all-chaos asymptotic variance constant.} Prove the existence of the limit $C_{\mathrm{nod}}(d) = \lim_{\ell \to \infty} \ell^{d-2}\,\mathrm{Var}(\mathcal{L}_{\ell;d-1})$ for every $d \ge 3$, represented as a convergent series $\sum_{q=2}^\infty C_{2q}(d)$ over all even Wiener chaoses via the Laguerre expansion of \cite[Theorem 3.2]{MRT23}. By Theorem~\ref{thm:1.1} and orthogonality of Wiener chaoses, $C_4(d) \ge c_*(d) > 0$, so $C_{\mathrm{nod}}(d) \ge c_*(d) > 0$ automatically. It would also be interesting to evaluate the full fourth-chaos constant $C_4(d)$ in closed form using the Stiefel self-convolution method of Section 6 (which extends systematically to all rank-$2$ polynomial multipliers $M(\xi)$ corresponding to second-derivative Bessel moments) and to compare the numerical ratio $c_*(d)/C_4(d)$ across $d \ge 3$.
+\item \textbf{High-energy central limit theorem.} Establish that $(\mathcal{L}_{\ell;d-1} - \mathbb{E}[\mathcal{L}_{\ell;d-1}]) / \sqrt{\mathrm{Var}(\mathcal{L}_{\ell;d-1})}$ converges in distribution to $\mathcal{N}(0, 1)$ as $\ell \to \infty$ for every $d \ge 3$, together with quantitative Wasserstein or total-variation rates via the fourth-moment theorem for each chaotic component \cite{MRT23,NPR19}. Theorem~\ref{thm:1.1} removes the primary variance-degeneracy obstruction needed to normalize the nodal volume in any such limit theorem.
+\end{enumerate}
+
+---
+
+\appendix
+\section{Formal Verification in Lean 4}\label{app:lean}
+
+The complete proof of Theorem~\ref{thm:1.1}, Corollary~\ref{cor:1.2}, and the
+evaluations of $c_*(d)$ (strict positivity for every $d \ge 3$, together with
+$c_*(3) = 32\pi^2/5625$ and $c_*(4) = \pi^2/9$) has been formally verified in
+the Lean~4 theorem prover against Mathlib (using toolchain
+\texttt{leanprover/lean4:v4.35.0-rc2}) in the single self-contained module
+\texttt{Arxiv231209962.lean} (8{,}852 lines, 17 Mathlib imports, namespace
+\texttt{Arxiv231209962}). The formalization constructs from first principles
+the $C^1$ Riemannian area formula~\cite{Federer69}, Euclidean polar and
+spherical-slice integration, local inverse-function-theorem tubular
+nodal-volume approximation, the Stiefel measure and kinematic Crofton identity,
+the deterministic trigonometric degree bound, the spherical harmonic addition
+kernel and Gegenbauer differential equation~\cite{Szego75}, almost-sure nodal
+regularity, the three-variable fourth-Hermite Kac--Rice projection onto the
+sample trispectrum, uniform Sonin decay and Gr\"onwall--Mehler--Heine
+convergence for the Bessel spherical average $g_d$~\cite{Watson44}, and the
+real cosine Plancherel and Stiefel chord-disintegration evaluation of the
+fourth-moment Bessel integrals $I_{g^4}(d)$, $I_{g^2 g'^2}(d)$, $I_{g'^4}(d)$,
+and $I_4(d)$.
+
+Table~\ref{tab:lean} records the correspondence between the definitions and
+results of this paper and their Lean~4 declarations (with exact line numbers in
+\texttt{Arxiv231209962.lean}). All five exported theorems are verified via
+\texttt{\#guard\lu{}msgs in \#print axioms} (lines 8820, 8827, 8834, 8841, and
+8848) and the standalone Lean~4 kernel comparator against
+\texttt{Challenge.lean}: zero \texttt{sorry}, zero \texttt{decide} or
+\texttt{native\lu{}decide}, zero custom axioms, and zero heartbeat overrides
+appear anywhere in the module, and every exported theorem depends solely on the
+three standard Lean~4 axioms \texttt{propext}, \texttt{Classical.choice}, and
+\texttt{Quot.sound}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Correspondence between definitions and results of this paper and
+    declarations in \texttt{Arxiv231209962.lean} (namespace
+    \texttt{Arxiv231209962}).}
+  \label{tab:lean}
+  {\footnotesize\setlength{\tabcolsep}{4pt}%
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Paper item & Lean~4 declaration & Line \\
+    \midrule
+    Ambient space and polynomials & \leandecl{Ambient}{51}, \leandecl{Poly}{54}, \leandecl{sphere}{57} & 51, 54, 57 \\
+    Harmonic space $\mathcal{E}_{\ell;d}$ and basis & \leandecl{isHarmonicOfDegree}{61}, \leandecl{evalPoly}{65}, \leandecl{isHarmonicBasis}{70} & 61, 65, 70 \\
+    Nodal volume ($\mu_H^{d-1}$) & \leandecl{nodalVolume}{78} & 78 \\
+    Riemannian measure $\mathcal{H}^k$ & \leandecl{riemannianHausdorff}{86} & 86 \\
+    Riemannian nodal volume and law & \leandecl{riemannianNodalVolume}{93}, \leandecl{gaussianCoefficients}{99} & 93, 99 \\
+    Explicit constant $c_*(d)$ & \leandecl{trispectrumConstant}{106} & 106 \\
+    Proposition~\ref{prop:2.1} (area formula) & \leandecl{area\lu{}c1\lu{}emb}{810} & 810 \\
+    Lemma~\ref{lem:2.2} (polar/spherical slices) & \leandecl{lintegral\lu{}polar}{1266}, \leandecl{lintegral\lu{}slice}{1521}, \leandecl{integral\lu{}slice}{7581} & 1266, 1521, 7581 \\
+    Proposition~\ref{prop:2.3} (tubular limit) & \leandecl{tubular\lu{}nodal\lu{}lim}{2690} & 2690 \\
+    Proposition~\ref{prop:2.5} (Crofton--Stiefel) & \leandecl{smoothed\lu{}crofton}{3428} & 3428 \\
+    Proposition~\ref{prop:2.6} (degree bound) & \leandecl{trig\lu{}tube\lu{}le}{3677}, \leandecl{smoothed\lu{}le\lu{}deg}{3833} & 3677, 3833 \\
+    Proposition~\ref{prop:3.1} (Gegenbauer ODE) & \leandecl{angCorr\lu{}ode}{4270} & 4270 \\
+    Proposition~\ref{prop:3.2} (a.s.\ regularity) & \leandecl{ae\lu{}regular\lu{}harm}{4847} & 4847 \\
+    Lemma~\ref{lem:4.1} (Kac--Rice limit) & \leandecl{kacRice3\lu{}limit}{5350} & 5350 \\
+    Lemma~\ref{lem:4.2} (trispectrum moments) & \leandecl{trispectrum\lu{}props}{5737} & 5737 \\
+    Theorem~\ref{thm:4.3} (variance projection) & \leandecl{var\lu{}ge\lu{}trispectrum}{5937} & 5937 \\
+    Lemma~\ref{lem:5.1} (Bessel ODE and decay) & \leandecl{besselAvg\lu{}props}{6338}, \leandecl{besselAvg\lu{}decay}{6492} & 6338, 6492 \\
+    Proposition~\ref{prop:5.2} (Mehler--Heine) & \leandecl{gegenbauer\lu{}bessel}{7117} & 7117 \\
+    Lemma~\ref{lem:6.3} (cosine Plancherel) & \leandecl{cosine\lu{}plancherel}{7474} & 7474 \\
+    Lemma~\ref{lem:6.4} (Stiefel pairs) & \leandecl{sphere\lu{}pair\lu{}stiefel}{7648} & 7648 \\
+    Theorem~\ref{thm:6.1} (Bessel closed forms) & \leandecl{bessel4\lu{}closed}{8278} & 8278 \\
+    Constant reduction to $c_*(d)$ & \leandecl{trispectrum\lu{}ratio}{8544} & 8544 \\
+    Positivity $c_*(d) > 0$ ($d \ge 3$) & \leandecl{trispectrumConstant\lu{}pos}{8614} & 8614 \\
+    Evaluations $c_*(3)$ and $c_*(4)$ & \leandecl{trispectrumConstant\lu{}three}{8635}, \leandecl{trispectrumConstant\lu{}four}{8651} & 8635, 8651 \\
+    Theorem~\ref{thm:1.1} (explicit lower bound) & \leandecl{arxiv\lu{}2312\lu{}09962\lu{}explicit\lu{}constant}{8670} & 8670 \\
+    Corollary~\ref{cor:1.2} (main conjecture) & \leandecl{arxiv\lu{}2312\lu{}09962}{8795} & 8795 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{BenatarMaffucci19}
+J.~Benatar and R.~W. Maffucci, \emph{Random waves on $\mathbb{T}^3$: nodal area
+variance and lattice point correlations}, Int. Math. Res. Not. IMRN
+\textbf{2019} (2019), no.~10, 3032--3075, doi:10.1093/imrn/rnx220.
+
+\bibitem{Berard85}
+P.~B\'erard, \emph{Volume des ensembles nodaux des fonctions propres du
+laplacien}, S\'eminaire \'Equations aux d\'eriv\'ees partielles (Polytechnique)
+(S\'eminaire Bony--Sj\"ostrand--Meyer), 1984--1985, Exp.\ No.~14, 9~pp.,
+\'Ecole Polytechnique, Palaiseau, 1985.
+
+\bibitem{Berry77}
+M.~V. Berry, \emph{Regular and irregular semiclassical wavefunctions}, J. Phys.
+A \textbf{10} (1977), no.~12, 2083--2091, doi:10.1088/0305-4470/10/12/016.
+
+\bibitem{Berry02}
+M.~V. Berry, \emph{Statistics of nodal lines and points in chaotic quantum
+billiards: perimeter corrections, fluctuations, curvature}, J. Phys. A
+\textbf{35} (2002), no.~13, 3025--3038, doi:10.1088/0305-4470/35/13/301.
+
+\bibitem{Cammarota19}
+V.~Cammarota, \emph{Nodal area distribution for arithmetic random waves},
+Trans. Amer. Math. Soc. \textbf{372} (2019), no.~5, 3539--3564,
+doi:10.1090/tran/7779.
+
+\bibitem{Federer69}
+H.~Federer, \emph{Geometric Measure Theory}, Die Grundlehren der mathematischen
+Wissenschaften, vol.~153, Springer-Verlag, New York, 1969.
+
+\bibitem{Gass25}
+L.~Gass, \emph{Spectral criteria for the asymptotics of local functionals of
+Gaussian fields and their application to nodal volumes and critical points},
+preprint (2025), arXiv:2501.07356.
+
+\bibitem{GMPPS25}
+L.~Gass, D.~Marinucci, G.~Peccati, F.~Pistolato, and M.~Stecconi,
+\emph{Universal cancellations in uniform random waves}, preprint (2025),
+arXiv:2512.17076.
+
+\bibitem{KKW13}
+M.~Krishnapur, P.~Kurlberg, and I.~Wigman, \emph{Nodal length fluctuations for
+arithmetic random waves}, Ann. of Math. (2) \textbf{177} (2013), no.~2,
+699--737, doi:10.4007/annals.2013.177.2.8.
+
+\bibitem{MP11}
+D.~Marinucci and G.~Peccati, \emph{Random Fields on the Sphere: Representation,
+Limit Theorems and Cosmological Applications}, London Mathematical Society
+Lecture Note Series, vol.~389, Cambridge University Press, Cambridge, 2011,
+doi:10.1017/CBO9780511751677.
+
+\bibitem{MPRW16}
+D.~Marinucci, G.~Peccati, M.~Rossi, and I.~Wigman, \emph{Non-universality of
+nodal length distribution for arithmetic random waves}, Geom. Funct. Anal.
+\textbf{26} (2016), no.~3, 926--960, doi:10.1007/s00039-016-0376-5.
+
+\bibitem{MRT23}
+D.~Marinucci, M.~Rossi, and A.~P. Todino, \emph{Laguerre expansion for nodal
+volumes and applications}, preprint (2023), arXiv:2312.09962; in \emph{Analysis
+and Geometry of Random Fields}, Springer INdAM Series, vol.~67, Springer, Cham,
+2026.
+
+\bibitem{MRW20}
+D.~Marinucci, M.~Rossi, and I.~Wigman, \emph{The asymptotic equivalence of the
+sample trispectrum and the nodal length for random spherical harmonics}, Ann.
+Inst. Henri Poincar\'e Probab. Stat. \textbf{56} (2020), no.~1, 374--390,
+doi:10.1214/19-AIHP964.
+
+\bibitem{Notarnicola21}
+M.~Notarnicola, \emph{Fluctuations of nodal sets on the $3$-torus and general
+cancellation phenomena}, ALEA Lat. Am. J. Probab. Math. Stat. \textbf{18}
+(2021), 1127--1194, doi:10.30757/alea.v18-43.
+
+\bibitem{NPR19}
+I.~Nourdin, G.~Peccati, and M.~Rossi, \emph{Nodal statistics of planar random
+waves}, Comm. Math. Phys. \textbf{369} (2019), no.~1, 99--151,
+doi:10.1007/s00220-019-03432-5.
+
+\bibitem{Rossi19}
+M.~Rossi, \emph{Random nodal lengths and Wiener chaos}, in \emph{Probabilistic
+Methods in Geometry, Topology and Spectral Theory}, Contemp. Math., vol.~739,
+American Mathematical Society, Providence, RI, 2019, pp.~155--169,
+doi:10.1090/conm/739/14898.
+
+\bibitem{StecconiTodino25}
+M.~Stecconi and A.~P. Todino, \emph{New chaos decomposition of Gaussian nodal
+volumes}, preprint (2025), arXiv:2505.22350.
+
+\bibitem{StecconiTodino26}
+M.~Stecconi and A.~P. Todino, \emph{Statistics on Yau's conjecture: variance
+asymptotics}, preprint (2026), arXiv:2607.09946.
+
+\bibitem{Szego75}
+G.~Szeg\H{o}, \emph{Orthogonal Polynomials}, 4th ed., American Mathematical
+Society Colloquium Publications, vol.~23, American Mathematical Society,
+Providence, RI, 1975.
+
+\bibitem{Watson44}
+G.~N. Watson, \emph{A Treatise on the Theory of Bessel Functions}, 2nd ed.,
+Cambridge University Press, Cambridge, 1944.
+
+\bibitem{Wigman09}
+I.~Wigman, \emph{On the distribution of the nodal sets of random spherical
+harmonics}, J. Math. Phys. \textbf{50} (2009), no.~1, 013521, 44~pp.,
+doi:10.1063/1.3056589.
+
+\bibitem{Wigman10}
+I.~Wigman, \emph{Fluctuations of the nodal length of random spherical
+harmonics}, Comm. Math. Phys. \textbf{298} (2010), no.~3, 787--831,
+doi:10.1007/s00220-010-1078-8.
+
+\bibitem{Wigman24}
+I.~Wigman, \emph{On the nodal structures of random fields: a decade of
+results}, J. Appl. Comput. Topol. \textbf{8} (2024), no.~6, 1917--1959,
+doi:10.1007/s41468-023-00140-x.
+
+\bibitem{Yau82}
+S.-T. Yau, \emph{Survey on partial differential equations in differential
+geometry}, in \emph{Seminar on Differential Geometry}, Annals of Mathematics
+Studies, vol.~102, Princeton University Press, Princeton, NJ, 1982, pp.~3--71.
+
+\end{thebibliography}
+
+\end{document}

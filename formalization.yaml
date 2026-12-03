@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Sharp Nodal Volume Variance Lower Bounds and Exact High-Energy Sample-Trispectrum Asymptotics for Random Hyperspherical Harmonics (arXiv:2312.09962)"
+  description: >-
+    Unconditional affirmative Lean 4 proof of the nodal volume variance
+    sharpness conjecture of Domenico Marinucci, Maurizia Rossi, and Anna Paola
+    Todino (arXiv:2312.09962, 2023; Analysis and Geometry of Random Fields,
+    Springer INdAM Series, vol. 67, 2026), with companion AMS LaTeX paper in
+    paper/arxiv_2312_09962.tex. Proves that for every dimension d >= 3, the
+    variance of the (d - 1)-dimensional nodal volume of a random degree-ell
+    hyperspherical harmonic on the unit sphere S^d satisfies a matching
+    Omega(ell^{-(d - 2)}) lower bound as ell -> infinity, with the explicit
+    closed-form strictly positive high-energy sample-trispectrum variance
+    constant c_*(d) (equal to 32 * pi^2 / 5625 for d = 3 and pi^2 / 9 for
+    d = 4, with simple-pole residue lim_{d -> 2+} (d - 2) * c_*(d) = 1 / 32
+    recovering Wigman's S^2 constant).
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.PR", "math.DG", "math.SP"]
+  msc2020: ["60G60", "60G15", "58J50", "33C55", "42C10"]
+
+sources:
+  - title: "Sharp Nodal Volume Variance Lower Bounds and Exact High-Energy Sample-Trispectrum Asymptotics for Random Hyperspherical Harmonics"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/arxiv_2312_09962.tex"
+    relationship: "other"
+    note: "Original complete unconditional proof of the matching Omega(ell^{-(d - 2)}) nodal volume variance lower bound on S^d for every d >= 3 via three-variable fourth-Hermite Kac-Rice projection onto the sample trispectrum and exact closed-form evaluation of the fourth-moment Bessel spherical-average integrals yielding c_*(d) > 0, formalized in Lean 4 with companion AMS LaTeX paper (paper/arxiv_2312_09962.tex, paper/arxiv_2312_09962.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Laguerre Expansion for Nodal Volumes and Applications"
+    authors:
+      - "Domenico Marinucci"
+      - "Maurizia Rossi"
+      - "Anna Paola Todino"
+    id: "https://arxiv.org/abs/2312.09962"
+    type: "paper"
+    location: "arXiv:2312.09962 (2023); in Analysis and Geometry of Random Fields, Springer INdAM Series, vol. 67, Springer, Cham, 2026"
+    relationship: "background"
+    note: "Proves the O(ell^{-(d - 2)}) upper bound and Berry cancellation for the nodal volume variance of random degree-ell hyperspherical harmonics on S^d for all d >= 3 and conjectures its sharpness (after equation (1.2))."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Fluctuations of the nodal length of random spherical harmonics"
+    authors:
+      - "Igor Wigman"
+    type: "paper"
+    location: "Communications in Mathematical Physics 298 (2010), no. 3, 787-831 (doi:10.1007/s00220-010-1078-8)"
+    relationship: "background"
+    note: "Establishes the high-energy logarithmic cancellation and exact asymptotic variance (1 / 32) * log(ell) / ell^2 for the nodal length of random spherical harmonics on S^2."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "The asymptotic equivalence of the sample trispectrum and the nodal length for random spherical harmonics"
+    authors:
+      - "Domenico Marinucci"
+      - "Maurizia Rossi"
+      - "Igor Wigman"
+    type: "paper"
+    location: "Annales de l'Institut Henri Poincare, Probabilites et Statistiques 56 (2020), no. 1, 374-390 (doi:10.1214/19-AIHP964)"
+    relationship: "background"
+    note: "Proves high-energy L^2 asymptotic equivalence between the nodal length on S^2 and the fourth Wiener chaos sample trispectrum."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini"
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing high-energy sample-trispectrum projection and fourth-moment Bessel closed-form proof discovery, self-contained geometric-measure and harmonic-analysis formalization in Lean 4, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from the nodal volume variance sharpness conjecture of Marinucci, Rossi, and Todino (arXiv:2312.09962, after equation (1.2); Springer INdAM Series, vol. 67, 2026); formalized directly over seventeen Mathlib imports without sorry, decide, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the finite-ell sample-trispectrum Cauchy-Schwarz projection and the exact closed-form fourth-moment Bessel integral identities giving c_*(d) > 0 for all d >= 3, wrote Arxiv231209962.lean, and prepared paper/arxiv_2312_09962.tex."
+
+fidelity:
+  divergences: >-
+    None. Harmonic polynomials of degree ell on R^{d + 1} are homogeneous
+    MvPolynomials of vanishing Laplacian; isHarmonicBasis encodes an
+    orthonormal basis of degree-ell harmonic polynomials with respect to
+    Measure.hausdorffMeasure d on the unit sphere Metric.sphere 0 1;
+    gaussianCoefficients n is the product of n independent standard real
+    Gaussian measures gaussianReal 0 1; nodalVolume and riemannianNodalVolume
+    measure the zero set on S^d with Measure.hausdorffMeasure (d - 1) and its
+    canonical Euclidean Haar renormalization riemannianHausdorff (d - 1); and
+    variance is Mathlib's ProbabilityTheory.variance.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all five exported theorems (zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, depending solely on propext, Classical.choice, and Quot.sound), independent exact rational and numerical quadrature checks on c_*(d) and the fourth-moment Bessel integral ratios across d >= 3 together with the d -> 2+ pole residue 1 / 32, and programmatic declaration-level alignment and citation verification against paper/arxiv_2312_09962.tex."
+
+alignment:
+  namespace: "Arxiv231209962"
+  statements:
+    - source: "Theorem 1.1 (paper/arxiv_2312_09962.tex); quantitative matching Omega(ell^{-(d - 2)}) nodal volume variance lower bound with explicit constant c_*(d)"
+      lean: "Arxiv231209962.arxiv_2312_09962_explicit_constant"
+      module: "Arxiv231209962"
+      status: "proved"
+      note: "Proves that for every d >= 3 and every c < trispectrumConstant d, there exists L > 0 such that c / ell^(d - 2) <= variance (riemannianNodalVolume Y) (gaussianCoefficients n) for all ell >= L and every degree-ell orthonormal harmonic basis Y."
+    - source: "Corollary 1.2 (paper/arxiv_2312_09962.tex); affirmative resolution of the nodal volume variance sharpness conjecture of Marinucci-Rossi-Todino (arXiv:2312.09962, after (1.2))"
+      lean: "Arxiv231209962.arxiv_2312_09962"
+      module: "Arxiv231209962"
+      status: "proved"
+      note: "Proves that for every d >= 3 there exist c > 0 and L > 0 such that c / ell^(d - 2) <= variance (nodalVolume Y) (gaussianCoefficients n) for all ell >= L and every degree-ell orthonormal harmonic basis Y."
+    - source: "Theorem 1.1 (paper/arxiv_2312_09962.tex); strict positivity of the closed-form high-energy sample-trispectrum constant c_*(d) for all d >= 3"
+      lean: "Arxiv231209962.trispectrumConstant_pos"
+      module: "Arxiv231209962"
+      status: "proved"
+      note: "Proves 0 < trispectrumConstant d for every integer d >= 3."
+    - source: "Theorem 1.1 and Table 1 (paper/arxiv_2312_09962.tex); closed-form evaluation c_*(3) = 32 * pi^2 / 5625"
+      lean: "Arxiv231209962.trispectrumConstant_three"
+      module: "Arxiv231209962"
+      status: "proved"
+      note: "Proves trispectrumConstant 3 = 32 * Real.pi ^ 2 / 5625."
+    - source: "Theorem 1.1 and Table 1 (paper/arxiv_2312_09962.tex); closed-form evaluation c_*(4) = pi^2 / 9"
+      lean: "Arxiv231209962.trispectrumConstant_four"
+      module: "Arxiv231209962"
+      status: "proved"
+      note: "Proves trispectrumConstant 4 = Real.pi ^ 2 / 9."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Conjecture formulated by Domenico Marinucci, Maurizia Rossi, and Anna Paola Todino (arXiv:2312.09962, 2023; Springer INdAM Series, vol. 67, 2026)."

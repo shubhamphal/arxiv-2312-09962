@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Arxiv231209962.trispectrumConstant_pos",
+    "Arxiv231209962.trispectrumConstant_three",
+    "Arxiv231209962.trispectrumConstant_four",
+    "Arxiv231209962.arxiv_2312_09962_explicit_constant",
+    "Arxiv231209962.arxiv_2312_09962"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
